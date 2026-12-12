@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<!--
+  StudyBank - standalone edition.
+  One file, no account, no API key, no server. Open it from a disk, a USB stick or a phone.
+  Everything below is plain HTML, CSS and JavaScript that you own and can edit:
+    * the colours and layout are the CSS in <style> in the head;
+    * the screens are the HTML right under it;
+    * the question generator is the section "text tools (local generator)" near the middle of the script;
+    * the tutor's answers are in "general conversation engine", including its small knowledge list;
+    * all interface wording is the I = {...} dictionary (English and Arabic).
+  The three minified blocks above the app script are third-party libraries that ship inside this
+  file so nothing has to be downloaded: pdf.js (Mozilla, Apache-2.0) reads PDFs, JSZip (MIT)
+  reads PowerPoint and Word. They are unchanged copies.
+-->
+
+<title>StudyBank – Lecture → Verified Question Bank</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<style>
+:root{--bg:#f5f4ef;--card:#fff;--tx:#1d2125;--mut:#636b74;--ac:#0f766e;--acbg:#e3f3f0;--bd:#e0ddd5;--ok:#15803d;--okbg:#e6f6ec;--bad:#b42318;--badbg:#fdecea;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121416;--card:#1c1f23;--tx:#e8eaed;--mut:#9aa1a9;--ac:#2dd4bf;--acbg:#14302c;--bd:#33373d;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1a1a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121416;--card:#1c1f23;--tx:#e8eaed;--mut:#9aa1a9;--ac:#2dd4bf;--acbg:#14302c;--bd:#33373d;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1a1a;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--card);z-index:30}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border-bottom:1px solid var(--bd);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 16px}
+.brand{min-width:0;text-align:start;overflow:visible}
+.brand .bt{display:block;font-weight:800;font-size:1.15rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start}.brand small{display:block;font-weight:400;color:var(--mut);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:start;width:100%}
+.top .btns{display:flex;gap:6px;align-items:center;justify-self:end}.f:empty{display:none}
+.lay{max-width:860px;margin:0 auto;padding:14px 14px 110px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:1.05rem;margin:0 0 10px}.mut{color:var(--mut);font-size:.9rem}
+button{font:inherit;cursor:pointer;border:1px solid var(--ac);background:var(--ac);color:var(--bg);border-radius:10px;padding:8px 14px;min-height:40px}
+button.g{background:transparent;color:var(--ac)}button:disabled{opacity:.5;cursor:default}
+button.ic{padding:6px 12px;background:transparent;color:var(--tx);border-color:var(--bd);margin-inline-start:8px}
+button:focus-visible,textarea:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input[type=number],select,textarea{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px}
+input[type=number]{width:76px}textarea{flex:1;min-width:0;resize:none}
+.r{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.drop{display:block;border:2px dashed var(--bd);border-radius:12px;padding:22px;text-align:center;cursor:pointer}.drop input{display:none}
+.f{background:var(--acbg);border-radius:8px;padding:2px 10px;font-size:.85rem}
+.bar{height:6px;background:var(--bd);border-radius:4px;overflow:hidden;width:100%}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .3s}
+.q{border-top:1px solid var(--bd);padding:14px 0}.q:first-child{border:0}
+.n{background:var(--acbg);color:var(--ac);border-radius:8px;padding:1px 10px;font-weight:700;margin-inline-end:8px}
+.v{color:var(--ok);font-size:.82rem;margin-inline-start:8px}
+.en{direction:ltr;text-align:left;font-weight:600;overflow-wrap:anywhere}.ar{direction:rtl;text-align:right;color:var(--mut);overflow-wrap:anywhere}.ar0{direction:rtl;text-align:right;font-weight:600;overflow-wrap:anywhere}.tx{font-weight:400;color:var(--mut)}.tb{background:transparent;color:var(--ac);padding:4px 12px;min-height:40px;font-size:.85rem;margin-inline-start:8px;border-color:var(--bd)}
+.o{display:flex;gap:8px;padding:5px 8px;border-radius:8px}.o b{min-width:22px}.o.ok{background:var(--okbg);color:var(--ok)}.o.bad{background:var(--badbg);color:var(--bad)}
+.sol{background:var(--acbg);border-radius:10px;padding:10px 14px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.sol ol{margin:4px 0;padding-inline-start:22px}
+
+/* ---------- floating Lucid AI ---------- */
+.fab{position:fixed;inset-inline-end:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;width:58px;height:58px;min-height:58px;border-radius:50%;padding:0;display:grid;place-items:center;box-shadow:0 6px 20px #0005}
+.fab svg{width:28px;height:28px}
+.dot{position:absolute;top:2px;inset-inline-end:2px;width:14px;height:14px;border-radius:50%;background:var(--bad);border:2px solid var(--card)}
+svg.i,.ib svg,.fab svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.panel{position:fixed;z-index:50;inset-inline-end:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100% - 32px));max-width:100%;height:min(700px,calc(100vh - 130px));height:min(700px,calc(100dvh - 130px - env(safe-area-inset-top,0px)));display:none;flex-direction:column;background:var(--card);border:1px solid var(--bd);border-radius:18px;overflow:hidden;box-shadow:0 12px 40px #0006}
+.panel.open{display:flex;animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@media(max-width:600px){.panel{inset-inline:0;left:0;right:0;bottom:0;width:100%;height:90vh;height:90dvh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}body.po .fab{display:none}}
+.ph{display:flex;align-items:center;gap:6px;padding:8px 10px 8px 14px;padding-inline:14px 10px;border-bottom:1px solid var(--bd)}.ph .sp{flex:1}
+.ib{display:inline-grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;background:transparent;color:var(--tx);border:1px solid var(--bd);flex:none}
+.ib svg{width:20px;height:20px}.ib.sm{width:36px;height:36px;min-height:36px}.ib.sm svg{width:18px;height:18px}
+.ib.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.ib.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pl 1.2s infinite}
+.ib.snd{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+@keyframes pl{50%{opacity:.6}}
+.ms{flex:1;overflow:auto;padding:10px 14px;min-height:0}
+.m{padding:8px 12px;border-radius:12px;margin:6px 0;overflow-wrap:anywhere;max-width:100%}.m .mt{white-space:pre-wrap}.m.u{background:var(--acbg)}.m.a{border:1px solid var(--bd)}
+.m .th{max-width:140px;max-height:140px;border-radius:8px;margin:4px 6px 0 0;display:inline-block;vertical-align:top}
+.m audio{width:100%;max-width:280px;display:block;margin:4px 0}
+.m .mut{font-size:.8rem}
+.mb{display:flex;gap:6px;margin-top:4px}.mb .ib{width:32px;height:32px;min-height:32px}.mb .ib svg{width:16px;height:16px}
+.tt{margin:0 14px 6px;padding:6px 10px;border-radius:10px;background:var(--badbg);color:var(--bad);font-size:.88rem}
+.pf{padding:8px 12px calc(10px);border-top:1px solid var(--bd)}
+.atts{display:flex;flex-wrap:wrap;gap:6px}.atts:empty{display:none}
+.at{display:flex;align-items:center;gap:6px;background:var(--acbg);border-radius:10px;padding:3px 6px 3px 10px;padding-inline:10px 6px;font-size:.85rem;max-width:100%}
+.at img{width:34px;height:34px;object-fit:cover;border-radius:6px}.at span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:150px}
+.at button{min-height:26px;width:26px;padding:0;border-radius:50%;background:transparent;color:var(--tx);border-color:var(--bd)}
+.pr{margin:4px 0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}.tools .gap{flex:1}
+.in{display:flex;gap:8px;align-items:flex-end;margin:6px 0 0}
+.tk,.rcb{display:flex;align-items:center;gap:10px;background:var(--acbg);border-radius:12px;padding:8px 10px;margin:6px 0}
+.tk .tks{flex:1;font-size:.92rem;overflow-wrap:anywhere;max-height:4.8em;overflow:auto}
+.big{width:54px;height:54px;min-height:54px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}.big svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.big.lis{background:var(--bad);border-color:var(--bad);color:#fff;animation:pl 1.2s infinite}
+.rcb{background:var(--badbg);color:var(--bad);font-weight:600}.rcb .tm{flex:1;font-variant-numeric:tabular-nums}
+.pq{border:1px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0}
+.pq button.o{width:100%;text-align:start;background:transparent;color:var(--tx);border:1px solid var(--bd);margin:3px 0;display:flex}
+.pq button.o.ok{background:var(--okbg);color:var(--ok)}.pq button.o.bad{background:var(--badbg);color:var(--bad)}
+.cm{position:absolute;inset:0;background:var(--card);z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.cm video{width:100%;flex:1;min-height:0;background:#000;border-radius:12px;object-fit:contain}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+
+<style>
+/* ---- interactive answer options in the question bank ---- */
+.q button.o{width:100%;text-align:start;background:transparent;color:var(--tx);border:1px solid var(--bd);margin:3px 0;display:flex;gap:8px;align-items:flex-start;min-height:44px;padding:8px 10px;border-radius:8px;cursor:pointer}
+.q button.o:hover{border-color:var(--ac)}
+.q button.o.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.q button.o.bad{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.q .sol.src{background:transparent;border:1px dashed var(--bd);font-size:.9rem}
+.q .stem{text-transform:uppercase;letter-spacing:.01em}
+.q .tr{margin-top:6px;font-size:.92rem;opacity:.85;direction:rtl;text-align:right;font-weight:400}
+.q .trb{width:38px;height:38px;min-height:38px;padding:0;display:inline-grid;place-items:center;border-radius:50%}
+.q .trb svg{width:18px;height:18px}
+.q .trb.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+#ai_in{font-size:16px}
+#key_in{font:inherit;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:10px;flex:1 1 220px;min-width:0}
+#th{display:inline-grid;place-items:center;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%}
+#th svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* ---- phone layout ---- */
+@media(max-width:600px){
+ body{overflow-x:hidden}
+ .top{padding:8px 12px}
+ .lay{padding:10px 10px 120px}
+ .c{padding:12px;border-radius:12px}
+ button{min-height:44px}
+ .r{gap:8px}
+ input[type=number]{width:66px}
+ textarea,.in textarea{font-size:16px}
+ .panel{inset-inline:0;left:0;right:0;bottom:0;width:100%;height:92dvh;max-height:100dvh;border-radius:18px 18px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+ .sol,.en,.ar,.ar0{overflow-wrap:anywhere}
+ .q .r button{flex:1 1 auto}
+}
+</style>
+
+<style>
+/* ---------- fluid, breakpoint-aware layout ---------- */
+html{font-size:clamp(15px,0.5vw + 13px,17px);-webkit-text-size-adjust:100%}
+body{font-size:1rem}
+*{min-width:0}
+img,video,svg,canvas{max-width:100%}
+.c{overflow-wrap:anywhere}
+.lay{width:100%;max-width:1080px;margin:0 auto;
+ padding-top:clamp(10px,2vw,20px);padding-bottom:calc(110px + env(safe-area-inset-bottom,0px));
+ padding-left:calc(clamp(10px,2.5vw,24px) + env(safe-area-inset-left,0px));
+ padding-right:calc(clamp(10px,2.5vw,24px) + env(safe-area-inset-right,0px))}
+.top{padding-left:calc(clamp(10px,2.5vw,24px) + env(safe-area-inset-left,0px));padding-right:calc(clamp(10px,2.5vw,24px) + env(safe-area-inset-right,0px))}
+h2{font-size:clamp(1rem,0.4vw + .9rem,1.15rem)}
+#ql .q{scroll-margin-top:70px}
+/* tablet: wider cards, roomier tutor sheet */
+@media(min-width:601px) and (max-width:999px){
+ .lay{max-width:760px}
+ .panel{width:min(600px,calc(100vw - 48px));height:min(760px,calc(100dvh - 140px))}
+}
+/* laptop: use the width instead of one long phone column */
+@media(min-width:1000px){
+ .lay{max-width:1080px}
+ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+ main>section{margin-bottom:0}
+ #bk{grid-column:1/-1}
+ #aikey{grid-column:1/-1}
+}
+@media(max-width:430px){
+ .brand small{display:none}
+}
+@media(max-width:400px){
+ input[type=number]{width:58px}
+ .r{gap:6px}
+ button{padding:8px 12px}
+}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-content:center;gap:6px;text-align:center;background:var(--bg);color:var(--tx);font:600 1.1rem system-ui,sans-serif}
+#boot span{font-weight:400;color:var(--mut);font-size:.9rem}
+#nojs{position:fixed;inset:0;display:grid;place-content:center;padding:24px;text-align:center;background:#fff;color:#111;font:16px system-ui}
+</style>
+</head>
+<body>
+<div id="boot"><b>StudyBank</b><span>Loading… / جاري التحميل…</span></div>
+<noscript><div id="nojs">StudyBank needs JavaScript. / التطبيق محتاج JavaScript.</div></noscript>
+<header class="top"><div class="brand"><b class="bt">StudyBank</b><small data-i="sub"></small></div><div class="btns"><button class="ic" id="lg"></button><button class="ic" id="th"></button></div></header>
+<div class="lay"><main>
+<section class="c"><h2 data-i="up"></h2><label class="drop"><input type="file" id="fi" multiple accept=".pdf,.pptx,.docx,.txt,.md"><span data-i="drop"></span></label><div class="mut" id="off" data-i="offline" style="margin-top:8px"></div><div class="r" id="fl"></div></section>
+<section class="c"><h2 data-i="set"></h2>
+<div class="r"><label><span data-i="nm"></span> <input type="number" id="nm" value="15" min="0" max="60"></label><label><span data-i="ne"></span> <input type="number" id="ne" value="5" min="0" max="30"></label></div>
+<div class="mut" id="tot" role="status"></div>
+<div class="r"><label><input type="checkbox" id="tr"> <span data-i="tr"></span></label></div>
+<div class="r"><label><input type="checkbox" id="im" checked> <span data-i="im"></span></label></div>
+<div class="r"><button id="go" data-i="go"></button><button class="g" id="sp" data-i="stop" hidden></button></div>
+<div class="bar"><i id="pb"></i></div><div class="mut" id="st" role="status"></div></section>
+<section class="c" id="aikey"><h2 data-i="aititle"></h2>
+<div class="r" id="key_row"><input type="password" id="key_in" autocomplete="off" spellcheck="false" autocapitalize="off" data-p="keyph"><button id="key_sv" data-i="keysave"></button><button class="g" id="key_t" data-i="keytest" hidden></button><button class="g" id="key_rm" data-i="keyremove" hidden></button></div>
+<div class="mut" id="key_msg" role="status"></div>
+<div class="r" id="voice_row" hidden><label style="flex:1"><span data-i="vpick"></span> <select id="voice_sel" style="flex:1;min-width:0"></select></label></div>
+<div class="mut" id="key_st"></div>
+<div class="mut" data-i="keynote"></div></section>
+<section class="c" id="bk" hidden><div class="r" style="margin-bottom:2px"><h2 style="margin:0" data-i="bk"></h2><span class="mut" id="sum"></span></div><div class="mut" id="tnote" style="margin-bottom:6px"></div>
+<div class="r" style="margin-top:0"><button class="g" id="sh" data-i="all"></button><button class="g" id="sv" data-i="dl"></button><button class="g" id="cl" data-i="clr"></button></div><div id="ql"></div></section>
+</main></div>
+
+<button class="fab" id="fb" aria-expanded="false" aria-controls="ai" data-t="openAI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><i class="dot" id="dot" hidden></i></button>
+
+<aside class="panel" id="ai" role="dialog" aria-label="Lucid AI">
+<div class="ph"><b data-i="tutor"></b><span class="f" id="cq"></span><span class="sp"></span>
+<button class="ib sm" id="vl" hidden data-t="vlang"></button>
+<button class="ib sm" id="nc" data-t="newchat" data-ic="plus"></button>
+<button class="ib sm" id="cx" data-t="close" data-ic="close"></button></div>
+<div class="ms" id="ms" aria-live="polite"></div>
+<div class="tt" id="tt" role="status" hidden></div>
+<div class="pf">
+<div class="atts" id="atts"></div>
+<div class="tk" id="tk" hidden><button class="big" id="tkb" aria-live="polite"></button><div class="tks" id="tks"></div><button class="ib sm" id="tke" data-t="endtalk" data-ic="close"></button></div>
+<div class="rcb" id="rc" hidden><span>●</span><span class="tm" id="rt">00:00</span><button id="rs" data-i="stopB"></button></div>
+
+<div class="tools">
+<button class="ib" id="bf" data-t="att_file" data-ic="clip"></button>
+<button class="ib" id="bi" data-t="att_img" data-ic="image"></button>
+<button class="ib" id="bc" data-t="att_cam" data-ic="camera"></button>
+<span class="gap"></span>
+<button class="ib" id="mc" data-t="rec" data-ic="mic" hidden></button>
+<button class="ib" id="tg" data-t="talk" data-ic="phones" hidden></button>
+</div>
+<div class="in"><textarea id="ai_in" rows="2" data-p="ph"></textarea><button class="ib snd" id="sd" data-t="send" data-ic="send"></button></div>
+</div>
+<div class="cm" id="cm" hidden><video id="cv" playsinline muted></video><div class="r"><button id="cs" data-i="snap"></button><button class="g" id="cc" data-i="cancel"></button></div></div>
+<input type="file" id="at_file" hidden multiple accept=".pdf,.pptx,.docx,.txt,.md">
+<input type="file" id="at_img" hidden multiple accept="image/*">
+<input type="file" id="cam_in" hidden accept="image/*" capture="environment">
+</aside>
+<script>
+const $=s=>document.querySelector(s),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const ICON={
+ plus:'<path d="M12 5v14M5 12h14"/>',close:'<path d="M18 6 6 18M6 6l12 12"/>',
+ clip:'<path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
+ camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+ mic:'<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v4M8 23h8"/>',
+ phones:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+ rec:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
+ send:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+ stop:'<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>',
+ spk:'<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>',
+ save:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+ moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+ translate:'<path d="M4 5h9M8.5 5v1.6c0 3.2-2.1 5.6-4.5 6.9"/><path d="M6 11.4c1.6 2.1 3.7 3.2 6.2 3.4"/><path d="M13.2 20l3.9-9 3.9 9"/><path d="M14.7 17h4.8"/>'};
+const svg=n=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[n]+'</svg>';
+const setIc=(b,n)=>{b.innerHTML=svg(n)};
+document.querySelectorAll("[data-ic]").forEach(b=>setIc(b,b.dataset.ic));
+
+const I={en:{sub:"Lecture files → question bank, made in your browser",up:"1 · Upload lecture files",drop:"Tap to choose files (PDF, PowerPoint, Word, text)",set:"2 · Choose your questions",nm:"MCQ",ne:"Essay",tr:"Show the lecture's own wording under a question once you answer it",im:"Read PDF pages as images (best for formulas)",go:"Generate bank",stop:"Stop",bk:"3 · Question bank",all:"Show/hide all solutions",dl:"Download",clr:"Clear",sol:"Show solution",hide:"Hide solution",idea:"Key idea",steps:"Step by step",fin:"Final answer",ask:"Ask Lucid AI",tutor:"Lucid AI",ph:"Ask anything, e.g. “explain question 7”",send:"Send",stopB:"Stop",prac:"Practice similar",ver:"from the lecture",srcb:"Wording",explain:"Explain step by step",again:"Try again",stepsBtn:"Step-by-step",totLine:"Total: {n} questions",totOne:"Total: 1 question",exact:"{n} questions as requested",exactOne:"1 question as requested",reqMore:"You asked for {a}, I could build {b}.",transNone:"Translations need an AI key. Without one, each question stays in the language of your lecture.",transBtn:"Translate",vpick:"Voice",rd:"Reading files…",gen:"Building questions {a}/{b}…",done:"Done: {n} questions from your lecture text.",done1:"Done: 1 question from your lecture text.",shortw:"Your text was only enough for {n}.",noai:"",nofile:"Upload at least one file first.",none:"Choose at least one question.",hello:"Hi, I’m Lucid AI. I work from your own lecture text, offline. Type a question number (“explain question 3”), ask about anything in your lectures, or attach a file and I’ll summarise it. Nothing leaves this page.",pick:"Pick a question first by typing its number.",mk:"Preparing {n} practice questions…",bad:"I couldn’t find anything about that in your lectures.",cor:"Correct!",wr:"Not quite. Here is the working:",sc:"Score: {a}/{b}",why:"Ask Lucid AI to explain my mistake",fail:"The lecture text here is too short for practice questions.",
+ openAI:"Open Lucid AI",close:"Close",newchat:"New chat",att_file:"Attach a file",att_img:"Attach an image",att_cam:"Take a photo",dict:"Dictate (voice to text)",talk:"Voice conversation",rec:"Record a voice note",endtalk:"End voice conversation",spk:"Read aloud",vlang:"Voice language",
+ listening:"Listening… speak now",tapspeak:"Tap and speak",tapdone:"Tap when you finish",thinking:"Thinking…",speaking:"Speaking… tap to stop",recording:"Recording",snap:"Capture",cancel:"Cancel",save:"Save",
+ errMic:"The microphone is blocked. Allow it in your browser settings, then try again.",errNoMic:"No microphone was found on this device.",errTalk:"Live voice needs the browser's speech recognition, which this browser does not offer. You can still record a voice note.",noTrans:"I could not hear that. Try again, closer to the mic.",errCam:"The camera isn’t available or isn’t allowed. Try the image button instead.",noVoice:"Voice input isn’t available in this browser.",noImg:"Image upload isn’t available here.",maxImg:"You can attach up to {n} images.",filebad:"I couldn’t read this file.",fileempty:"This file has no text I can read.",
+ deny:"",rate:"",stopped:"Stopped.",vfix:"That voice language isn’t supported, so I’ll use your browser’s language. Tap again.",voiceBusy:"Voice isn’t ready yet, try again in a moment.",
+ recnote:"Voice recording",recinfo:"A recording stays on this page. You can save it to your device with the save button.",saveFail:"Couldn’t save the file.",noRec:"Recording isn’t supported in this browser.",dlNo:"",imgq:"Explain this image",filq:"Summarise this file",rate2:"Please wait a moment and try again.",
+ srchead:"From the lecture",hellolocal:"Right now I answer locally, with no key, so I work from your lecture text plus simple maths. Add a Gemini key in the settings card and I become a full assistant.",hellokey:"Your Gemini key is on, so I can talk about anything, not only your lectures.",aititle:"AI key (optional)",keyph:"Paste a Google Gemini API key",keyset:"•••••••• saved - paste a new key to replace it",keysave:"Save",keyremove:"Remove",keytest:"Test key",keytesting:"Testing…",keyworks:"Key works",keyfail:"The key did not work.",keyon:"AI key saved in this browser.",keyoff:"No key. Everything works offline from your lecture text.",keynote:"The key stays in this browser only. It is never written into this file, never into a download, and never sent anywhere except to Google.",keyempty:"Paste a key first.",keysaved:"Key saved in this browser.",keyremoved:"Key removed. Back to offline mode.",aiused:"Written with your AI key ({m}).",notext:"I could not read any text in this file. If it is a scanned PDF, the pages are pictures and need OCR first, so there is nothing I can turn into questions yet.",aidropped:"Dropped {n} items that could not be traced to a lecture sentence or whose answer contradicted it.",aifallback:"The AI key did not answer, so this bank was built offline from the lecture text.",whywrong:"Why the other options are wrong:",wrongopt:"“{o}” is another term from the lecture, not the answer here.",wrongnum:"that figure is not the one in this statement.",wrongdef:"that is the lecture's description of a different term.",tutNoMatch:"I looked through every line of the lecture text you loaded and found nothing matching that. Try a shorter phrase, or a term that appears in the lecture.",tutHelp:"I can: explain any question by its number, quote what the lecture says about a topic, summarise a file you attach, and make practice questions. I answer only from your lecture text, so I won’t invent anything.",
+ summaryHead:"Summary of {n}:",essayHead:"Model answer:",pointsHead:"Key points:",shortgen:"Your text was only enough for {n} questions.",readok:"Read {n} parts. Press Generate bank.",libPdf:"PDF reading needs the pdf.js library and it could not be loaded. Plain text and Markdown still work.",libZip:"PowerPoint and Word reading need the JSZip library and it could not be loaded. PDF and plain text still work.",offline:"Works offline. Everything runs in this page: no account, no key, no server.",openFile:"Open a file",pickFile:"Choose"},
+ar:{sub:"ملفات المحاضرات ← بنك أسئلة، كله جوه المتصفح",up:"١ · ارفع ملفات المحاضرات",drop:"اضغط لاختيار الملفات (PDF، PowerPoint، Word، نص)",set:"٢ · اختار الأسئلة",nm:"اختيار من متعدد",ne:"مقالي",tr:"إظهار كلام المحاضرة الأصلي تحت السؤال بعد ما تجاوب",im:"قراءة صفحات الـPDF كصور (الأفضل للمعادلات)",go:"إنشاء البنك",stop:"إيقاف",bk:"٣ · بنك الأسئلة",all:"إظهار/إخفاء كل الحلول",dl:"تحميل",clr:"مسح",sol:"إظهار الحل",hide:"إخفاء الحل",idea:"فكرة الحل",steps:"الحل خطوة بخطوة",fin:"الإجابة النهائية",ask:"اسأل Lucid AI",tutor:"Lucid AI",ph:"اسأل أي حاجة، مثلاً «اشرحلي سؤال 7»",send:"إرسال",stopB:"إيقاف",prac:"تدريب على أسئلة مشابهة",ver:"من المحاضرة",srcb:"النص",explain:"اشرح الحل خطوة بخطوة",again:"جرّب تاني",stepsBtn:"خطوات الحل",totLine:"المجموع: {n} سؤال",totOne:"المجموع: سؤال واحد",exact:"تم {n} سؤال زي ما طلبت",exactOne:"تم سؤال واحد زي ما طلبت",reqMore:"طلبت {a}، وقدرت أعمل {b}.",transNone:"الترجمة محتاجة مفتاح. من غيره الأسئلة بتفضل بلغة المحاضرة.",transBtn:"ترجمة",vpick:"الصوت",rd:"جاري قراءة الملفات…",gen:"بجهز الأسئلة {a}/{b}…",done:"تم: {n} سؤال من نص محاضراتك.",done1:"تم: سؤال واحد من نص محاضراتك.",shortw:"النص كان كفاية لـ{n} بس.",noai:"",nofile:"ارفع ملف واحد على الأقل الأول.",none:"اختار سؤال واحد على الأقل.",hello:"أهلاً، أنا Lucid AI. بشتغل من نص محاضراتك، ومن غير إنترنت. اكتب رقم سؤال («اشرحلي سؤال 3»)، أو اسألني عن أي حاجة في المحاضرات، أو ارفع ملف وأنا ألخّصه. مفيش حاجة بتطلع من الصفحة دي.",pick:"اختار سؤال الأول بكتابة رقمه.",mk:"بجهز {n} أسئلة تدريب…",bad:"مش لاقي حاجة عن كده في المحاضرات اللي عندك.",cor:"صح!",wr:"مش بالظبط. ده الحل:",sc:"النتيجة: {a}/{b}",why:"اطلب من Lucid AI يشرح غلطتي",fail:"النص اللي في المحاضرة ده قصير جدًا لأسئلة تدريب.",
+ openAI:"افتح Lucid AI",close:"إغلاق",newchat:"محادثة جديدة",att_file:"إرفاق ملف",att_img:"إرفاق صورة",att_cam:"تصوير بالكاميرا",dict:"إملاء صوتي (كلام لنص)",talk:"محادثة صوتية",rec:"سجّل ملاحظة صوتية",endtalk:"إنهاء المحادثة الصوتية",spk:"اقرأ بصوت عالي",vlang:"لغة الكلام",
+ listening:"بسمعك… اتكلم دلوقتي",tapspeak:"اضغط وكلّمني",tapdone:"اضغط لما تخلّص",thinking:"بفكّر…",speaking:"بتكلّم… اضغط للإيقاف",recording:"جاري التسجيل",snap:"التقاط",cancel:"إلغاء",save:"حفظ",
+ errMic:"الميكروفون مقفول. اسمح بيه من إعدادات المتصفح وجرّب تاني.",errNoMic:"مفيش ميكروفون في الجهاز ده.",errTalk:"المحادثة الصوتية محتاجة التعرف على الكلام في المتصفح، والمتصفح ده مش بيدعمه. تقدر تسجل ملاحظة صوتية عادي.",noTrans:"مقدرتش أسمعك. جرّب تاني وقرب من الميكروفون.",errCam:"الكاميرا مش شغالة أو مش مسموحة. جرّب زرار الصورة.",noVoice:"الكلام الصوتي مش متاح في المتصفح ده.",noImg:"رفع الصور مش متاح هنا.",maxImg:"أقصى عدد صور تقدر ترفعه {n}.",filebad:"ما قدرتش أقرا الملف ده.",fileempty:"الملف ده مفيهوش نص أقدر أقراه.",
+ deny:"",rate:"",stopped:"اتوقف.",vfix:"لغة الكلام دي مش مدعومة، هستخدم لغة المتصفح. اضغط تاني.",voiceBusy:"الصوت لسه مش جاهز، جرّب بعد لحظة.",
+ recnote:"تسجيل صوتي",recinfo:"التسجيل بيفضل في الصفحة دي. تقدر تحفظه على جهازك بزرار الحفظ.",saveFail:"ما قدرتش أحفظ الملف.",noRec:"التسجيل مش متاح في المتصفح ده.",dlNo:"",imgq:"اشرحلي الصورة دي",filq:"لخّصلي الملف ده",rate2:"استنى لحظة وجرّب تاني.",
+ srchead:"من المحاضرة",hellolocal:"دلوقتي برد محليًا من غير مفتاح، فبشتغل من نص محاضراتك وحساب بسيط. لو ضفت مفتاح Gemini من بطاقة الإعدادات هبقى مساعد كامل.",hellokey:"مفتاح Gemini شغال، فبقدر أتكلم في أي موضوع مش المحاضرات بس.",aititle:"مفتاح الذكاء الاصطناعي (اختياري)",keyph:"الصق مفتاح Google Gemini",keyset:"•••••••• محفوظ - الصق مفتاح جديد لتغييره",keysave:"حفظ",keyremove:"مسح",keytest:"اختبر المفتاح",keytesting:"بختبر…",keyworks:"المفتاح شغال",keyfail:"المفتاح مش شغال.",keyon:"مفتاح الذكاء الاصطناعي محفوظ في المتصفح ده.",keyoff:"مفيش مفتاح. كل حاجة شغالة من غير إنترنت من نص محاضراتك.",keynote:"المفتاح بيفضل في المتصفح ده بس. مش بيتكتب في الملف ولا في أي تحميل، ومش بيتبعت لحاجة غير Google.",keyempty:"الصق المفتاح الأول.",keysaved:"تم حفظ المفتاح في المتصفح.",keyremoved:"اتمسح المفتاح. رجعنا للوضع اللي من غير إنترنت.",aiused:"اتكتبت بمفتاح الذكاء الاصطناعي بتاعك ({m}).",notext:"مقدرتش أقرا أي نص في الملف ده. لو الملف سكانر (صور) فهو محتاج OCR الأول، فمفيش حاجة أقدر أعمل منها أسئلة.",aidropped:"اتشال {n} سؤال لأن مش متأكد إنه من المحاضرة أو إجابته بتخالف الجملة.",aifallback:"المفتاح ماردش، فالبنك ده اتبني من نص المحاضرة من غير إنترنت.",whywrong:"ليه باقي الاختيارات غلط:",wrongopt:"«{o}» ده مصطلح تاني من المحاضرة، مش إجابة السؤال ده.",wrongnum:"الرقم ده مش اللي في الجملة دي.",wrongdef:"الوصف ده بيوصف مصطلح تاني في المحاضرة.",tutNoMatch:"دوّرت في كل سطر في نص المحاضرات اللي عندك ومفيش حاجة مطابقة. جرّب كلمة أقصر، أو مصطلح موجود في المحاضرة.",tutHelp:"أقدر: أشرح أي سؤال برقمه، أقولك المحاضرة بتقول إيه عن موضوع معين، ألخّص ملف ترفعه، وأعملك أسئلة تدريب. بجاوب من نص محاضراتك بس، عشان مألّفش حاجة من عندي.",summaryHead:"تلخيص {n}:",essayHead:"الإجابة النموذجية:",pointsHead:"النقاط المهمة:",shortgen:"النص عندك كفاية لـ{n} سؤال بس.",readok:"قريت {n} جزء. اضغط «إنشاء البنك».",libPdf:"قراءة PDF محتاجة مكتبة pdf.js ومقدرتش أحمّلها. النص العادي والماركداون شغالين عادي.",libZip:"قراءة PowerPoint وWord محتاجة مكتبة JSZip ومقدرتش أحمّلها. PDF والنص العادي شغالين عادي.",offline:"شغال من غير إنترنت. كله بيحصل جوه الصفحة دي: من غير حساب ولا مفتاح ولا سيرفر.",openFile:"افتح ملف",pickFile:"اختار"}};
+let L=ls("lang")||((navigator.language||"").startsWith("ar")?"ar":"en");
+if(L!="ar"&&L!="en")L="en";
+const t=(k,v)=>{let s=(I[L][k]||I.en[k]||k);if(v)for(const a in v)s=s.replace("{"+a+"}",v[a]);return s};
+let units=[],chunks=[],bank=[],cur=0,hist=[],showAll=false,pctx="",att=[],busy=false,genCtl=null,chatCtl=null,helloB=null,unread=false;
+try{const d=JSON.parse(ls("sb")||"{}");bank=Array.isArray(d.bank)?d.bank:[];chunks=Array.isArray(d.chunks)?d.chunks:[]}catch(e){}
+
+/* ---------- capabilities in this build ---------- */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+const micOK=()=>!!SRC;
+const canRec=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+function updVoice(){const rb=$("#rb");if(rb)rb.hidden=true;$("#mc").hidden=!canRec();$("#tg").hidden=!micOK();$("#vl").hidden=!micOK()}
+const LIB={pdf:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js",worker:"https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js",zip:"https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"};
+const loadScript=src=>new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.async=true;s.onload=()=>res(true);s.onerror=()=>rej(new Error("load"));document.head.append(s)});
+let libP=null,libZ=null;
+function ensurePdf(){if(window.pdfjsLib)return Promise.resolve(true);if(!libP)libP=loadScript(LIB.pdf).then(()=>{try{pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.worker}catch(e){}}).catch(()=>{libP=null;return false});return libP}
+function ensureZip(){if(window.JSZip)return Promise.resolve(true);if(!libZ)libZ=loadScript(LIB.zip).catch(()=>{libZ=null;return false});return libZ}
+function updAI(){$("#bi").hidden=true;$("#bc").hidden=true;$("#im").disabled=true;$("#im").checked=false;$("#im").closest("label").hidden=true}
+
+/* ---------- theme / language ---------- */
+function theme(){const d=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");const b=$("#th");setIc(b,d=="dark"?"sun":"moon");b.title=d=="dark"?(L=="ar"?"نهار":"Light"):(L=="ar"?"ليل":"Dark")}
+$("#th").onclick=()=>{const d=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");const n=d=="dark"?"light":"dark";document.documentElement.dataset.theme=n;ls("theme",n);theme()};
+if(ls("theme")==="dark"||ls("theme")==="light")document.documentElement.dataset.theme=ls("theme");
+let VL=ls("vl")||L;if(VL!="ar"&&VL!="en")VL=L;
+const vlShow=()=>{$("#vl").textContent=VL=="ar"?"ع":"EN";$("#vl").style.fontWeight="700";$("#vl").style.fontSize=".8rem"};
+$("#vl").onclick=()=>{if(Mic.on)micStop();VL=VL=="ar"?"en":"ar";ls("vl",VL);vlShow()};
+function applyLang(){document.documentElement.lang=L;document.documentElement.dir=L=="ar"?"rtl":"ltr";
+ document.querySelectorAll("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+ document.querySelectorAll("[data-p]").forEach(e=>e.placeholder=t(e.dataset.p));
+ document.querySelectorAll("[data-t]").forEach(e=>{e.title=t(e.dataset.t);e.setAttribute("aria-label",t(e.dataset.t))});
+ $("#ai").setAttribute("aria-label",t("tutor"));$("#lg").textContent=L=="ar"?"EN":"عربي";vlShow();theme();render();updTalkUI();updSend();if(typeof updTot=="function")updTot();
+ if(helloB)helloB.set(t("hello"));else hello()}
+$("#lg").onclick=()=>{L=L=="ar"?"en":"ar";ls("lang",L);VL=L;ls("vl",VL);applyLang()};
+function hello(){const extra=(typeof AI!=="undefined"&&AI.on())?t("hellokey"):t("hellolocal");helloB=say("a",t("hello")+"\n\n"+extra,1)}
+const say=(r,x,quiet)=>{const m=el("div","m "+(r=="u"?"u":"a")),tx=el("div","mt",x);m.append(tx);$("#ms").append(m);scr();if(r!="u"&&!quiet&&!$("#ai").classList.contains("open")){unread=true;$("#dot").hidden=false}
+ return{m,tx,set(s){tx.textContent=s;scr()}}};
+const scr=()=>{const m=$("#ms");m.scrollTop=m.scrollHeight};
+let ttT=0;const toast=(s)=>{if(!s)return;const b=$("#tt");b.textContent=s;b.hidden=false;clearTimeout(ttT);ttT=setTimeout(()=>{b.hidden=true},6500)};
+const setP=(p,s)=>{$("#pb").style.width=p+"%";$("#st").textContent=s||""};
+
+/* ---------- reading files ---------- */
+const num=k=>+(k.match(/(\d+)\.xml$/)||[0,0])[1],dec=s=>s.replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,"&");
+function pdfLines(c){const out=[];let buf=[],y=null;
+ for(const it of c.items){const s=it.str==null?"":it.str;if(y===null)y=Math.round(it.transform?it.transform[5]:0);
+  const ny=Math.round(it.transform?it.transform[5]:y);
+  if(Math.abs(ny-y)>2.5&&buf.length){out.push(buf.join(" "));buf=[];y=ny}
+  if(s)buf.push(s);if(it.hasEOL){out.push(buf.join(" "));buf=[];y=null}}
+ if(buf.length)out.push(buf.join(" "));return out.map(s=>s.replace(/\s+/g," ").trim()).filter(Boolean)}
+async function readFile(f){const n=f.name.toLowerCase(),u=[];
+ if(n.endsWith(".pdf")){if(!window.pdfjsLib){const ok=await ensurePdf();if(!ok||!window.pdfjsLib)throw new Error("pdf")}
+  try{pdfjsLib.GlobalWorkerOptions.workerSrc=LIB.worker}catch(e){}
+  const p=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
+  for(let i=1;i<=p.numPages;i++){const pg=await p.getPage(i),c=await pg.getTextContent(),lines=pdfLines(c);
+   u.push({l:f.name+" p"+i,t:lines.join(" \n "),lines})}}
+ else if(n.endsWith(".pptx")){if(!window.JSZip){const ok=await ensureZip();if(!ok||!window.JSZip)throw new Error("zip")}const z=await JSZip.loadAsync(f);
+  for(const k of Object.keys(z.files).filter(k=>/ppt\/slides\/slide\d+\.xml$/.test(k)).sort((a,b)=>num(a)-num(b))){
+   const x=await z.files[k].async("string"),paras=x.split(/<\/a:p>/).map(p=>dec([...p.matchAll(/<a:t>([^<]*)<\/a:t>/g)].map(m=>m[1]).join(" ")).trim()).filter(Boolean);
+   u.push({l:f.name+" s"+num(k),t:paras.join(" \n "),lines:paras})}}
+ else{let s;if(n.endsWith(".docx")){if(!window.JSZip){const ok=await ensureZip();if(!ok||!window.JSZip)throw new Error("zip")}const z=await JSZip.loadAsync(f);s=dec((await z.files["word/document.xml"].async("string")).replace(/<\/w:p>/g,"\n").replace(/<[^>]+>/g,""))}else s=await f.text();
+  const paras=s.split(/\n+/).map(x=>x.trim()).filter(Boolean);
+  for(let i=0;i<paras.length;i+=60){const sl=paras.slice(i,i+60);u.push({l:f.name+(paras.length>60?" #"+(i/60+1):""),t:sl.join(" \n "),lines:sl})}}
+ return u}
+$("#fi").onchange=async e=>{units=[];$("#fl").textContent="";setP(0,t("rd"));
+ const files=[...(e.target.files||[])];let bad=0;
+ for(const f of files){try{const u=await readFile(f);units.push(...u);$("#fl").append(el("span","f",f.name+" ✓ "+u.length))}catch(err){bad++;$("#fl").append(el("span","f",f.name+" ✗"));
+   if(err&&err.message=="pdf")toast(t("libPdf"));else if(err&&err.message=="zip")toast(t("libZip"));else toast(t("filebad"))}}
+ setP(0,units.length?t("readok",{n:units.length}):"");};
+
+/* ---------- text tools (local generator) ---------- */
+const STOP=new Set(("a an the and or but if then than that this these those of in on at to for from with without by as is are was were be been being it its their there here we you i he she they them his her our your not no nor so such can could may might must shall should will would do does did done have has had also more most less least very much many few some any each every all both either neither other another same own only just about into over under between among during before after above below up down out off again further once when where why how what which who whom whose let us thus hence therefore however example solution note notice remark theorem definition proof step steps figure fig eq equation table chapter section page exercise problem answer question whether another since because through determine shown given applied useful order think means called contains suppose namely precisely respect within without according following other different several possible usually always never often sometimes while again first second next then such same very only just none being done recall remember observe consider assume known assume using towards toward").split(" "));
+const ARSTOP=new Set("من في على إلى عن أن إن كان كانت هذا هذه ذلك تلك التي الذي هو هي هم ما لا لم لن مع بين عند قد كل بعض غير ثم أو و كما لكن حتى إذا فيه فيها عليه عليها به بها له لها وقد ولا وما وهو وهي هؤلاء كذلك أيضا حيث لأنه لأن".split(" "));
+const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const LIG={'\uFB01':'fi','\uFB02':'fl','\uFB03':'ffi','\uFB04':'ffl','\uFB05':'st','\uFB06':'st'};
+const clean=s=>(s||"").replace(/\u00ad/g,"").replace(/[\uFB01-\uFB06]/g,c=>LIG[c]||c)
+ .replace(/\s*\n\s*/g," ").replace(/\s+/g," ").replace(/\s+([,.;:!?)])/g,"$1").replace(/\(\s+/g,"(").replace(/\s+\)/g,")").trim();
+const letterRatio=s=>{const a=(s.match(/[\p{L}]/gu)||[]).length,b=(s.match(/\S/gu)||[]).length;return b?a/b:0};
+const hasAr=x=>/[\u0600-\u06FF]/.test(Array.isArray(x)?x.join(" "):x||"");
+const wordList=s=>(s.match(/[A-Za-z][A-Za-z'’\-]{2,}|[\u0621-\u064A]{3,}/g)||[]);
+const wc=s=>(s.match(/[\p{L}\p{N}]+/gu)||[]).length;
+const realWords=s=>(s.match(/[\p{L}]{2,}/gu)||[]).length;
+const proseScore=s=>{const n=wc(s);return n?realWords(s)/n:0};
+const VERB=/\b(is|are|was|were|be|been|being|has|have|had|does|do|did|can|could|may|might|must|shall|should|will|would|means|mean|called|define[sd]?|contains?|assigns?|gives?|shows?|follows?|holds?|exists?|equals?|represents?|denotes?|refers?|lies|remains?|becomes?|occurs?|depends?|applies|satisfies|drawn|drew|seen|found|gives|takes|makes|uses|allows|considers|requires|belongs|corresponds)\b/i;
+const parens=s=>(s.match(/\([^)]{0,40}\)/g)||[]).length;
+const syms=s=>(s.match(/[=→←∑∫√|*]/g)||[]).length;
+const arWordN=s=>(s.match(/[\u0601-\u064A]{2,}/g)||[]).length;
+const isProse=s=>(arWordN(s)>=3)||(VERB.test(s)&&parens(s)<=1&&!/^[a-z]\s+[a-z]\s+[a-z]\s*[=]/.test(s));
+const contentWords=s=>{const w=wordList(s);const out=[];const seen=new Set();
+ for(const x of w){const k=x.toLowerCase();if(STOP.has(k)||ARSTOP.has(k)||k.length<4||seen.has(k))continue;seen.add(k);out.push(x)}return out};
+const ABBR=/(?:^|\s)(?:Dr|Mr|Mrs|Ms|Prof|Fig|Figs|Eq|Eqs|No|vs|approx|St|Sec|Ch|pp|ex|i\.e|e\.g|etc)\.$/i;
+function splitSent(t){const out=[];let start=0;
+ for(let i=0;i<t.length;i++){const c=t[i];
+  if(c==="."||c==="!"||c==="?"||c==="؟"||c==="۔"){
+   if(c==="."&&ABBR.test(t.slice(Math.max(0,i-6),i+1)))continue;
+   if(i+1<t.length&&!/^\s/.test(t.slice(i+1,i+2)))continue;
+   const s=t.slice(start,i+1).trim();if(s)out.push(s);start=i+1}}
+ const last=t.slice(start).trim();if(last)out.push(last);
+ return out}
+const ENDS=/[.!?؟۔]["'”’)\]]?$/;
+function sentencesFromLines(lines){
+ const out=[];let buf="";
+ for(const ln of lines){
+  const s=clean(ln).replace(/^[*•·\-–—]+\s*/,"").replace(/\s+\*\s+/g,". ");if(!s)continue;
+  if(s==="\u0000"){if(buf){for(const x of splitSent(buf))out.push(x);buf=""}continue}
+  const label=wc(s)<=6&&!VERB.test(s)&&!ENDS.test(s)&&!/\d/.test(s);
+  if(label){
+   if(!buf)continue;
+   if(/[:;]$/.test(buf)){for(const x of splitSent(buf))out.push(x);buf="";continue}}
+  if(buf&&/^[A-Z\u0600-\u06FF]/.test(s)&&wc(buf)>=6&&VERB.test(buf)&&!ENDS.test(buf)){for(const x of splitSent(buf))out.push(x);buf=""}
+  if(buf&&/-$/.test(buf)&&/^[a-z\u0600-\u06FF]/.test(s))buf=buf.slice(0,-1)+s;
+  else buf=buf?buf+" "+s:s;
+  if(ENDS.test(s)||buf.length>300){for(const x of splitSent(buf))out.push(x);buf=""}}
+ if(buf)for(const x of splitSent(buf))out.push(x);
+ return out}
+function dehead(s){return s.replace(/^\(\s*(?:[ivx]{1,4}|\d{1,2})\s*\)\s*/i,"").replace(/^\d{1,2}[.)]\s+/,"").replace(/^(Note|Definition|Theorem|Lemma|Example|Examples|Solution|Remark|Property|Rule|Law|Corollary|Proof)\s+(?=[A-Z\u0600-\u06FF])/,"")}
+function goodSent(s){s=dehead(s);const n=wc(s),rw=realWords(s);return n>=5&&n<=70&&rw>=Math.max(3,Math.floor(n*0.45))&&letterRatio(s)>=0.62&&/\p{L}/u.test(s)&&isProse(s)&&!/^lecture\s*\(/i.test(s)}
+function stripArt(x){return x.replace(/^(?:the|a|an|هذا|هذه|ذلك|تلك)\s+/i,"").replace(/^ال(?=[\u0621-\u064A]{3,})/,"").replace(/^[\s,;:."'“”]+|[\s,;:."'“”]+$/g,"").trim()}
+function shortenTerm(x){const parts=x.split(/\s+/);if(parts.length<=2)return x;
+ const cut=parts.findIndex(p=>/^(from|of|in|that|which|with|for|to|by|where|when|whose|as)$/i.test(p));
+ if(cut>=1&&cut<=3)return parts.slice(0,cut).join(" ");return x}
+function okTerm(x){if(!x)return false;const w=wordList(x).length;if(w<1||w>5)return false;if(x.length>60)return false;if(letterRatio(x)<0.7)return false;
+ const ws=x.toLowerCase().split(/\s+/).filter(Boolean);if(!ws.length)return false;if(ws.every(z=>STOP.has(z)||ARSTOP.has(z)))return false;
+ if(/^(if|when|then|for|in|on|we|this|there|also|and|or|so|but|figure|table|page|example|solution|note|notice|remark|since|because|suppose|consider|given|using|recall|remember|observe|hence|thus|therefore|let|now|next|finally|first|second)\b/i.test(x))return false;
+ if(/[=<>≤≥+−±∑∫√()\[\]]/.test(x))return false;if(!/^[\p{L}]/u.test(x))return false;return true}
+function okDef(x){if(!x)return false;const w=wordList(x).length;return w>=4&&w<=60&&letterRatio(x)>=0.6}
+
+function defFrom(s){
+ let m;
+ if((m=s.match(/\(called\s+([^)]{2,64})\)/i))){const term=stripArt(clean(m[1])),def=clean(s.replace(/\s*\(called[^)]*\)/i,""));
+  if(okTerm(term)&&okDef(def)&&!/\(called|\(\s*\)/.test(def)&&realWords(def)>=4)return{term,def,src:s}}
+ if((m=s.match(/^(?:the\s+)?(.{2,64}?)\s+(?:is|are)\s+(?:defined\s+as|defined\s+to\s+be|taken\s+to\s+be)\s+(.{12,260})$/i))){const term=shortenTerm(stripArt(clean(m[1]))),def=clean(m[2]);if(okTerm(term)&&okDef(def))return{term,def,src:s}}
+ if((m=s.match(/^(?:the\s+)?(.{2,64}?)\s+(?:is|are)\s+(?:called|known\s+as|termed|named)\s+(.{3,80})$/i))){const term=shortenTerm(stripArt(clean(m[2]))),def=clean(m[1]);if(okTerm(term)&&okDef(def))return{term,def,src:s}}
+ if((m=s.match(/^(?:the\s+)?(.{2,64}?)\s+(?:means|refers\s+to|denotes|describes|is\s+the\s+set\s+of)\s+(.{10,260})$/i))){const term=shortenTerm(stripArt(clean(m[1]))),def=clean(m[2]);if(okTerm(term)&&okDef(def))return{term,def,src:s}}
+ if((m=s.match(/^(?:a|an|the)?\s*(.{2,64}?)\s+(?:is|are)\s+(?:a|an|the)\s+(.{18,260})$/i))){const term=shortenTerm(stripArt(clean(m[1]))),def=clean(m[2]);if(okTerm(term)&&okDef(def))return{term,def,src:s}}
+ if((m=s.match(/^([^:]{3,52}?)\s*[:–—]\s*(.{18,260})$/))){const term=shortenTerm(stripArt(clean(m[1]))),def=clean(m[2]);
+  if(okTerm(term)&&okDef(def)&&!/\b(is|are|was|were)\b/i.test(term))return{term,def,src:s}}
+ return null}
+
+const GENHEAD=new Set(["solution","solutions","note","notes","example","examples","definition","definitions","theorem","lemma","proof","answer","question","questions","remark","summary","contents","lecture","review","exercise","exercises","homework","test","quiz","الملخص","ملاحظة","مثال","أمثلة","تعريف","حل","تمارين"]);
+const CONN=new Set(["of","the","and","in","on","for","to","with","a","an","its","from","by","as","at","or","إلى","في","من","و"]);
+function headLine(ln){const w=wc(ln);
+ if(w<1||w>5)return false;
+ if(/[.!?؟۔,;:=<>≤≥+−±∑∫√]/.test(ln))return false;
+ if(/^(\(|let|suppose|such|if|then|where|when|so|and|or|but|we|now|hence|since|note that)\b/i.test(ln))return false;
+ if(letterRatio(ln)<0.8)return false;
+ if(GENHEAD.has(ln.trim().toLowerCase()))return false;
+ if(hasAr(ln))return realWords(ln)>=2;
+ const words=ln.split(/\s+/).filter(Boolean);
+ if(words.length<1)return false;
+ for(const wd of words){const bare=wd.replace(/[^\p{L}]/gu,"");
+  if(!bare)return false;
+  const lower=bare.toLowerCase();
+  if(CONN.has(lower)||STOP.has(lower))continue;
+  if(!/^\p{Lu}/u.test(bare))return false}
+ return true}
+
+function buildCorpus(list){
+ const us=(list&&list.length)?list:units;
+ const lineCount=new Map();let totalLines=0;
+ us.forEach(u=>{(u.lines&&u.lines.length?u.lines:[u.t]).forEach(ln=>{const k=clean(ln).toLowerCase();if(!k)return;totalLines++;lineCount.set(k,(lineCount.get(k)||0)+1)})});
+ const noisy=new Set();const nU=Math.max(2,us.length);
+ for(const [k,c] of lineCount)if(c>=3&&c>=nU*0.5&&k.split(" ").length<=8)noisy.add(k);
+ const sents=[],seen=new Set();
+ us.forEach((u,ui)=>{
+  const raw=(u.lines&&u.lines.length?u.lines:[u.t]).map(clean).filter(Boolean);
+  let heading=null,stream=[];
+  for(const ln of raw){
+   if(noisy.has(ln.toLowerCase()))continue;
+   if(headLine(ln)){heading=ln.replace(/\s+(Definition|Note|Example|Examples|Solution|Theorem|Lemma|Property|Remark|Rule|Law|Corollary|Proof)\s*$/i,"").trim()||ln;stream.push("\u0000");continue}
+   stream.push(ln)}
+  for(const s0 of sentencesFromLines(stream)){
+   let s=dehead(s0);
+   if(!goodSent(s))continue;
+   if(/^[a-z]/.test(s))s=s[0].toUpperCase()+s.slice(1);const k=s.toLowerCase().slice(0,140);
+   if(seen.has(k))continue;seen.add(k);
+   sents.push({t:s,u:ui,head:heading,l:u.l})}
+ });
+ const prose=sents.filter(s=>isProse(s.t));
+ const freq=new Map();
+ for(const s of prose)for(const x of contentWords(s.t)){const k=x.toLowerCase();freq.set(k,(freq.get(k)||0)+1)}
+ const defs=[],dt=new Set();
+ for(const s of sents){const d=defFrom(s.t);if(!d)continue;const k=d.term.toLowerCase();
+  if(dt.has(k))continue;if(defs.some(x=>x.def.toLowerCase()===d.def.toLowerCase()))continue;dt.add(k);defs.push({...d,u:s.u,head:s.head})}
+ const byHead=new Map();
+ for(const s of sents){if(!s.head)continue;const k=s.head.toLowerCase();byHead.set(k,(byHead.get(k)||0)+1)}
+ const heads=[],hs=new Set();
+ for(const s of sents){if(!s.head)continue;const k=s.head.toLowerCase();if(hs.has(k)||(byHead.get(k)||0)<2)continue;hs.add(k);heads.push({h:s.head,u:s.u})}
+ const BADTERM=/^[a-z]{0,3}$|ly$|ing$|^[a-z]+ed$|^(namely|therefore|precisely|respect|useful|order|another|since|because|toward|applied|shown|given|drawn|said|same|other|such|very|also|thus|hence)$/i;
+ const terms=[...freq.entries()].filter(([k])=>!BADTERM.test(k)&&k.length>=5).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+ return{sents,defs,heads,freq,terms};
+}
+const G={en:{ideaTerm:"Key term:",ideaNum:"Missing figure:",ideaDef:"The lecture defines it as:",numIdea:"This figure comes from a statement in the lecture.",termIdea:"Recall the exact wording of this statement from the lecture.",defIdea:"Match the description to the term the lecture uses.",termIdea2:"Match the term to what the lecture says about it.",
+ clozeQ:['Fill in the missing term: “{s}”','Which term completes this statement from the lecture? “{s}”','The lecture says: “{s}” Which word is missing?'],numQ:['Fill in the missing figure: “{s}”','Which number completes this statement? “{s}”','The lecture says: “{s}” Which figure is missing?'],defQ:['Which term does the lecture define like this: “{d}”?','The lecture describes one term as “{d}”. Which term is it?','Which of these terms matches this description from the lecture? “{d}”'],defQ2:['Which of these best describes “{t}”?','What does the lecture say about “{t}”?','Which description of “{t}” is the one from the lecture?'],
+ eHead:'Explain what the lecture says about “{h}”. Answer in your own words and include the main points.',eDef:'Define “{t}” as the lecture states it, then add one property or example of it from the lecture.',
+ eLine:'Explain this statement from the lecture and say what it means: “{s}”',
+ missing:"____",pick:"The lecture states: “{s}”",keypoints:"Key points"},
+ ar:{ideaTerm:"المصطلح:",ideaNum:"الرقم الناقص:",ideaDef:"المحاضرة بتعرّفه كده:",numIdea:"الرقم ده جاي من جملة في المحاضرة.",termIdea:"افتكر صياغة الجملة دي من المحاضرة زي ما هي.",defIdea:"وصّل الوصف بالمصطلح اللي المحاضرة بتستخدمه.",termIdea2:"وصّل المصطلح باللي المحاضرة بتقوله عنه.",
+ clozeQ:['كمّل المصطلح الناقص: «{s}»','أنهي كلمة تكمّل الجملة دي من المحاضرة؟ «{s}»','المحاضرة بتقول: «{s}» — إيه الكلمة الناقصة؟'],numQ:['كمّل الرقم الناقص: «{s}»','أنهي رقم يكمّل الجملة دي؟ «{s}»','المحاضرة بتقول: «{s}» — إيه الرقم الناقص؟'],defQ:['أنهي مصطلح المحاضرة بتعرّفه كده: «{d}»؟','المحاضرة بتوصف مصطلح بكده: «{d}». أنهي مصطلح؟','أنهي مصطلح يطابق الوصف ده من المحاضرة؟ «{d}»'],defQ2:['أنهي وصف يوصف «{t}» صح؟','المحاضرة بتقول إيه عن «{t}»؟','أنهي وصف لـ«{t}» هو اللي في المحاضرة؟'],
+ eHead:'اشرح المحاضرة بتقول إيه عن «{h}». جاوب بكلامك واذكر النقاط المهمة.',eDef:'عرّف «{t}» زي ما المحاضرة قالته، وبعدين زوّد خاصية أو مثال من المحاضرة.',
+ eLine:'اشرح الجملة دي من المحاضرة وقول معناها: «{s}»',
+ missing:"____",pick:"المحاضرة بتقول: «{s}»",keypoints:"النقاط المهمة"}};
+let ML=L==="ar"?"ar":"en";
+const gl=k=>G[ML][k];
+let mtN=0;
+const mt=(k,v)=>{let s=gl(k);if(Array.isArray(s))s=s[mtN++%s.length];if(v)for(const a in v)s=s.replace("{"+a+"}",v[a]);return s};
+const shuffle=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b};
+const uniq=a=>{const s=new Set(),o=[];for(const x of a){const k=String(x).trim().toLowerCase();if(!k||s.has(k))continue;s.add(k);o.push(x)}return o};
+function replaceOnce(s,word){const re=new RegExp("(^|[^\\p{L}\\p{N}])"+esc(word)+"(?![\\p{L}\\p{N}])","u");return s.replace(re,(m,p1)=>p1+gl("missing"))}
+function shortQ(s,n){s=clean(s);return s.length<=n?s:s.slice(0,n-1).replace(/[\s,;:.]+$/,"")+"…"}
+
+/* --- item builders --- */
+function mkDefToTerm(d,pool){
+ ML=hasAr(d.def)?"ar":"en";
+ const others=shuffle(pool.filter(x=>x.term.toLowerCase()!==d.term.toLowerCase()).map(x=>x.term)).slice(0,3);
+ if(others.length<3)return null;const opts=shuffle([d.term,...others]);
+ if(new Set(opts.map(o=>o.toLowerCase())).size<4)return null;
+ return{t:"mcq",q:mt("defQ",{d:shortQ(d.def,150)}),opts,ans:opts.indexOf(d.term),idea:gl("ideaTerm")+" "+d.term,wk:"term",
+  steps:[mt("pick",{s:d.src}),t("fin")+": "+d.term],src:d.src,c:d.u,v:1,head:d.head}}
+function mkTermToDef(d,pool){
+ ML=hasAr(d.term)?"ar":"en";
+ const others=shuffle(pool.filter(x=>x.term.toLowerCase()!==d.term.toLowerCase()&&x.def.toLowerCase()!==d.def.toLowerCase()).map(x=>shortQ(x.def,110))).slice(0,3);
+ if(others.length<3)return null;const correct=shortQ(d.def,110),opts=shuffle([correct,...others]);
+ if(new Set(opts.map(o=>o.toLowerCase())).size<4)return null;
+ return{t:"mcq",q:mt("defQ2",{t:d.term}),opts,ans:opts.indexOf(correct),idea:gl("ideaDef")+" "+correct,wk:"def",
+  steps:[mt("pick",{s:d.src}),t("fin")+": "+correct],src:d.src,c:d.u,v:1,head:d.head}}
+function mkCloze(s,corp){
+ ML=hasAr(s.t)?"ar":"en";
+ if(proseScore(s.t)<0.74||!isProse(s.t)||syms(s.t)>1||parens(s.t)>1)return null;
+ const ws=contentWords(s.t).filter(w=>{const k=w.toLowerCase();return w.length>=5&&!STOP.has(k)&&!ARSTOP.has(k)&&(s.t.match(new RegExp(esc(w),"g"))||[]).length===1&&proseScore(s.t)>=0.74});
+ if(!ws.length)return null;const word=ws[Math.floor(Math.random()*ws.length)];
+ const pool=(corp.terms||[]).filter(k=>k!==word.toLowerCase()&&k.length>=4&&Math.abs(k.length-word.length)<=6&&!/^\d+$/.test(k));
+ const d3=shuffle(pool).filter(k=>!s.t.toLowerCase().includes(k)).slice(0,3);
+ if(d3.length<3)return null;const blank=replaceOnce(s.t,word);const opts=shuffle([word,...d3]);
+ return{t:"mcq",q:mt("clozeQ",{s:shortQ(blank,190)}),opts,ans:opts.indexOf(word),idea:gl("ideaTerm")+" "+word,wk:"term",
+  steps:[mt("pick",{s:s.t}),t("fin")+": "+word],src:s.t,c:s.u,v:1,head:s.head}}
+function mkNum(s,corp){
+ ML=hasAr(s.t)?"ar":"en";
+ if(proseScore(s.t)<0.62||!isProse(s.t)||parens(s.t)>1||wc(s.t)<9||realWords(s.t)<7)return null;
+ if(!/\b(is|are|was|were|equals?|gives?|becomes?|be|has|have)\b/i.test(s.t))return null;
+ const re=/\d+(?:\.\d+)?/g;let m,best=null;
+ while((m=re.exec(s.t))){
+  const v=m[0],i=m.index;if(v.length>7)continue;
+  const before=s.t.slice(Math.max(0,i-1),i),after=s.t.slice(i+v.length,i+v.length+1);
+  if(/[\p{L}\p{N}]/u.test(before)||/[\p{L}]/u.test(after))continue;
+  if(/^(19|20)\d\d$/.test(v))continue;
+  if(!best||v.length>best.v.length)best={v,i}}
+ if(!best)return null;
+ const isDec=best.v.includes("."),dp=isDec?best.v.split(".")[1].length:0,n=parseFloat(best.v);
+ if(!isFinite(n))return null;
+ const cand=[n+1,n-1,n*2,isDec?n+0.5:n+2,n+3].map(x=>fmtNum(x,dp)).filter(x=>x!==fmtNum(n,dp));
+ const extra=[...new Set((s.t.match(re)||[]).filter(x=>x!==best.v&&x.length<7))];
+ const d3=uniq([...cand,...extra]).slice(0,3);
+ if(d3.length<3)return null;
+ const blank=s.t.slice(0,best.i)+gl("missing")+s.t.slice(best.i+best.v.length);const correct=fmtNum(n,dp);
+ const opts=shuffle([correct,...d3]);
+ return{t:"mcq",q:mt("numQ",{s:shortQ(blank,190)}),opts,ans:opts.indexOf(correct),idea:gl("ideaNum")+" "+correct,wk:"num",
+  steps:[mt("pick",{s:s.t}),t("fin")+": "+correct],src:s.t,c:s.u,v:1,head:s.head}}
+function mkEssayHead(h,corp){
+ ML=hasAr(h.h)?"ar":"en";
+ const body=corp.sents.filter(s=>s.head===h.h).slice(0,3);if(body.length<1)return null;
+ return{t:"essay",q:mt("eHead",{h:h.h}),a:body.map(x=>x.t).join(" "),steps:body.map(x=>x.t),idea:gl("keypoints")+": "+shortQ(h.h,80),src:body[0].t,c:h.u,v:1,head:h.h}}
+function mkEssayDef(d){
+ ML=hasAr(d.term)?"ar":"en";
+ return{t:"essay",q:mt("eDef",{t:d.term}),a:d.src,steps:[d.src],idea:gl("defIdea"),src:d.src,c:d.u,v:1,head:d.head}}
+function mkEssayLine(s,corp){
+ ML=hasAr(s.t)?"ar":"en";
+ if(proseScore(s.t)<0.8||!isProse(s.t)||syms(s.t)>1||parens(s.t)>1||wc(s.t)>32)return null;
+ const all=(corp&&corp.sents)||[];const i=all.indexOf(s);
+ const next=(i>=0&&all[i+1]&&all[i+1].u===s.u&&isProse(all[i+1].t))?all[i+1].t:"";
+ const steps=next?[s.t,next]:[s.t];
+ return{t:"essay",q:mt("eLine",{s:shortQ(s.t,170)}),a:steps.join(" "),steps,idea:gl("termIdea"),src:s.t,c:s.u,v:1,head:s.head}}
+
+/* --- the generator --- */
+function generateBank(wantM,wantE,corp){
+ const out=[],seen=new Set(),srcUsed=new Set(),essayTopics=new Set();
+ const push=q=>{if(!q)return false;const k=(q.t+"|"+q.q).toLowerCase().slice(0,180);if(seen.has(k))return false;
+  if(q.t=="essay"){const top=(q.head||"").toLowerCase()+"|"+(q.q.match(/[“"]([^”"]{2,60})[”"]/)||[])[1]?.toLowerCase();
+   if(top!=="|"&&essayTopics.has(top))return false;if(top!=="|")essayTopics.add(top)}
+  if(q.src&&(q.wk||q.t=="essay")){if(srcUsed.has(q.src))return false;srcUsed.add(q.src)}
+  seen.add(k);out.push(q);return true};
+ const rich=shuffle(corp.sents.filter(s=>contentWords(s.t).length>=6&&proseScore(s.t)>=0.72&&wc(s.t)>=8&&isProse(s.t)&&syms(s.t)<=1&&parens(s.t)<=1));
+ const byType={defTerm:shuffle(corp.defs),termDef:shuffle(corp.defs),cloze:shuffle(corp.sents),num:shuffle(corp.sents),
+  essayH:shuffle(corp.heads),essayD:shuffle(corp.defs),essayL:rich};
+ const used=new Set();
+ const take=kind=>{for(const it of byType[kind]){const id=kind+":"+(it.term||it.t||it.h);if(used.has(id))continue;used.add(id);return it}return null};
+ const mcq=[],essay=[];
+ const order=["defTerm","termDef","cloze","num","cloze","num","defTerm","cloze","num","termDef"];
+ for(let guard=0;guard<600&&(mcq.length<wantM||essay.length<wantE);guard++){
+  if(essay.length<wantE){const kind=["essayH","essayD","essayL","essayD","essayL","essayL"][essay.length%6],it=take(kind);
+   if(it){const q=kind=="essayH"?mkEssayHead(it,corp):kind=="essayD"?mkEssayDef(it):mkEssayLine(it,corp);if(q&&push(q))essay.push(q)}}
+  if(mcq.length<wantM){const kind=order[guard%order.length],it=take(kind);
+   if(it){const q=kind=="defTerm"?mkDefToTerm(it,corp.defs):kind=="termDef"?mkTermToDef(it,corp.defs):kind=="cloze"?mkCloze(it,corp):mkNum(it,corp);
+    if(q&&push(q))mcq.push(q)}}
+  if(guard>250&&!mcq.length&&!essay.length)break;
+ }
+ const all=[];const n=Math.max(mcq.length,essay.length);
+ for(let i=0;i<n;i++){if(mcq[i])all.push(mcq[i]);if(essay[i])all.push(essay[i])}
+ all.sort((a,b)=>(a.c-b.c)||((a.t=="mcq"?0:1)-(b.t=="mcq"?0:1)));
+ return all};
+
+/* ---------- general conversation engine (fully local) ---------- */
+const fmtNum=(x,dp)=>{const n=Number(x);return dp?n.toFixed(dp):String(Math.round(n*1e9)/1e9)};
+const numLang=x=>{const n=Number(x);if(!isFinite(n))return String(x);
+ if(Number.isInteger(n))return String(n);
+ const s=n.toFixed(6).replace(/0+$/,"").replace(/\.$/,"");return s};
+function calc(src){
+ let s=tn(src).replace(/[×✕xX]/g,"*").replace(/[÷]/g,"/").replace(/[−–—]/g,"-").replace(/٫/g,".").replace(/[٠-٩]/g,c=>String("٠١٢٣٤٥٦٧٨٩".indexOf(c)));
+ const pct=s.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of|من)\s*(\d+(?:\.\d+)?)/i);
+ if(pct)return numLang(parseFloat(pct[1])/100*parseFloat(pct[2]));
+ const cands=s.match(/[-+]?[\d.][\d\s.+\-*/^()%!]*/g);
+ if(!cands)return null;
+ const exp=cands.map(x=>x.trim()).filter(x=>/\d/.test(x)&&/[+\-*/^%!]/.test(x)).sort((a,b)=>b.length-a.length)[0];
+ if(!exp)return null;
+ let i=0;const eat=ch=>{while(exp[i]===" ")i++;if(exp[i]===ch){i++;return true}return false};
+ const num=()=>{while(exp[i]===" ")i++;const m=/^\d+(?:\.\d+)?/.exec(exp.slice(i));if(!m)return null;i+=m[0].length;return parseFloat(m[0])};
+ const atom=()=>{while(exp[i]===" ")i++;
+  if(eat("(")){const v=expr();if(!eat(")"))return null;return post(v)}
+  if(eat("-")){const v=atom();return v==null?null:post(-v)}
+  if(eat("+"))return atom();
+  const fn=/^(sqrt|sin|cos|tan|log|ln|abs)/i.exec(exp.slice(i));
+  if(fn){i+=fn[0].length;if(!eat("("))return null;const v=expr();if(!eat(")"))return null;
+   const f=fn[1].toLowerCase(),r=f=="sqrt"?Math.sqrt(v):f=="sin"?Math.sin(v):f=="cos"?Math.cos(v):f=="tan"?Math.tan(v):f=="log"?Math.log10(v):f=="ln"?Math.log(v):Math.abs(v);
+   return post(r)}
+  if(/^pi/i.test(exp.slice(i))){i+=2;return post(Math.PI)}
+  if(/^e(?![a-z])/i.test(exp.slice(i))&&!/^exp/i.test(exp.slice(i))){i+=1;return post(Math.E)}
+  const v=num();return v==null?null:post(v)};
+ const post=v=>{for(;;){if(exp[i]==="!"){i++;let r=1;for(let k=2;k<=Math.floor(v);k++)r*=k;v=r}else if(exp[i]==="%"){i++;v=v/100}else break}return v};
+ const power=()=>{const b=atom();if(b==null)return null;if(eat("^")){const e=power();return e==null?null:Math.pow(b,e)}return b};
+ const term=()=>{let v=power();if(v==null)return null;
+  for(;;){if(eat("*")){const r=power();if(r==null)return null;v*=r}
+   else if(eat("/")){const r=power();if(r==null||r===0)return null;v/=r}
+   else break}return v};
+ const expr=()=>{let v=term();if(v==null)return null;
+  for(;;){if(eat("+")){const r=term();if(r==null)return null;v+=r}
+   else if(eat("-")){const r=term();if(r==null)return null;v-=r}
+   else break}return v};
+ const out=expr();
+ if(out==null||!isFinite(out))return null;
+ return numLang(out)}
+
+const KB=[
+ {k:["derivative of sin","مشتقة sin","اشتقاق sin"],en:"The derivative of sin x is cos x.",ar:"مشتقة sin x هي cos x."},
+ {k:["derivative of cos","مشتقة cos"],en:"The derivative of cos x is −sin x.",ar:"مشتقة cos x هي −sin x."},
+ {k:["derivative of tan","مشتقة tan"],en:"The derivative of tan x is sec²x = 1/cos²x.",ar:"مشتقة tan x هي sec²x = 1/cos²x."},
+ {k:["derivative of e^x","مشتقة e"],en:"The derivative of e^x is e^x, and of e^(kx) it is k·e^(kx).",ar:"مشتقة e^x هي e^x، ومشتقة e^(kx) هي k·e^(kx)."},
+ {k:["derivative of ln","مشتقة ln"],en:"The derivative of ln x is 1/x, for x > 0.",ar:"مشتقة ln x هي 1/x، بشرط x > 0."},
+ {k:["power rule","مشتقة x^n","derivative of x^"],en:"Power rule: d/dx of x^n is n·x^(n−1).",ar:"قاعدة القوة: مشتقة x^n هي n·x^(n−1)."},
+ {k:["integral of sin","تكامل sin"],en:"The integral of sin x dx is −cos x + C.",ar:"تكامل sin x dx هو −cos x + C."},
+ {k:["integral of cos","تكامل cos"],en:"The integral of cos x dx is sin x + C.",ar:"تكامل cos x dx هو sin x + C."},
+ {k:["integral of 1/x","تكامل 1/x"],en:"The integral of 1/x dx is ln|x| + C.",ar:"تكامل 1/x dx هو ln|x| + C."},
+ {k:["quadratic formula","قانون المعادلة التربيعية","القانون العام"],en:"For ax²+bx+c=0, x = (−b ± √(b²−4ac)) / 2a.",ar:"للمعادلة ax²+bx+c=0: x = (−b ± √(b²−4ac)) / 2a."},
+ {k:["pythagorean identity","متطابقة فيثاغورس"],en:"sin²x + cos²x = 1 for every x.",ar:"sin²x + cos²x = 1 لأي x."},
+ {k:["sin2x","double angle","ضعف الزاوية"],en:"sin 2x = 2 sin x cos x, and cos 2x = cos²x − sin²x.",ar:"sin 2x = 2 sin x cos x، و cos 2x = cos²x − sin²x."},
+ {k:["log rules","قوانين اللوغاريتم","logarithm rules"],en:"log(ab)=log a+log b, log(a/b)=log a−log b, log(aⁿ)=n·log a.",ar:"log(ab)=log a+log b، و log(a/b)=log a−log b، و log(aⁿ)=n·log a."},
+ {k:["pythagoras theorem","نظرية فيثاغورس"],en:"In a right triangle, a² + b² = c², where c is the hypotenuse.",ar:"في المثلث القائم: a² + b² = c²، حيث c هو الوتر."},
+ {k:["area of circle","مساحة الدائرة"],en:"The area of a circle is πr², and its circumference is 2πr.",ar:"مساحة الدائرة πr²، ومحيطها 2πr."},
+ {k:["volume of sphere","حجم الكرة"],en:"The volume of a sphere is (4/3)πr³.",ar:"حجم الكرة هو (4/3)πr³."},
+ {k:["ohm","أوم","قانون أوم"],en:"Ohm's law: V = I·R (voltage = current × resistance).",ar:"قانون أوم: V = I·R (الجهد = التيار × المقاومة)."},
+ {k:["newton second","قانون نيوتن الثاني","f=ma"],en:"Newton's second law: F = m·a, force equals mass times acceleration.",ar:"قانون نيوتن التاني: F = m·a، القوة = الكتلة × العجلة."},
+ {k:["newton first","قانون نيوتن الأول","inertia"],en:"Newton's first law: a body keeps its state of rest or uniform motion unless a net force acts on it.",ar:"قانون نيوتن الأول: الجسم يفضل ساكن أو ماشي بسرعة ثابتة لحد ما تؤثر عليه قوة محصلة."},
+ {k:["newton third","قانون نيوتن الثالث"],en:"Newton's third law: every action has an equal and opposite reaction.",ar:"قانون نيوتن التالت: لكل فعل رد فعل مساوي له في المقدار ومضاد في الاتجاه."},
+ {k:["kinetic energy","طاقة حركة"],en:"Kinetic energy is ½mv², and gravitational potential energy near the ground is mgh.",ar:"طاقة الحركة ½mv²، وطاقة الوضع قرب الأرض mgh."},
+ {k:["speed of light","سرعة الضوء"],en:"The speed of light in vacuum is about 3×10⁸ m/s.",ar:"سرعة الضوء في الفراغ حوالي 3×10⁸ م/ث."},
+ {k:["gravity","الجاذبية","g = 9"],en:"The acceleration due to gravity near Earth's surface is about 9.81 m/s².",ar:"عجلة الجاذبية قرب سطح الأرض حوالي 9.81 م/ث²."},
+ {k:["prefix","kilo","milli","micro","سابقة","كيلو","ميللي","ميكرو"],en:"Common prefixes: kilo = 10³, centi = 10⁻², milli = 10⁻³, micro = 10⁻⁶, nano = 10⁻⁹.",ar:"السوابق الشائعة: كيلو = 10³، سنتي = 10⁻²، ميللي = 10⁻³، ميكرو = 10⁻⁶، نانو = 10⁻⁹."},
+ {k:["inch to cm","بوصة","inch"],en:"1 inch = 2.54 cm, and 1 mile ≈ 1.609 km.",ar:"1 بوصة = 2.54 سم، و1 ميل ≈ 1.609 كم."},
+ {k:["pi value","قيمة باي"],en:"π ≈ 3.14159265, and e ≈ 2.71828183.",ar:"π ≈ 3.14159265، و e ≈ 2.71828183."},
+ {k:["study tip","how to study","مذاكرة","ازاكر","أذاكر"],en:"Study tip that works: read the section, close it, then write what you remember from memory, and only then check. Re-reading feels good but recall is what sticks.",ar:"أحسن طريقة مذاكرة: اقرا الجزء، اقفل الكتاب، واكتب اللي فاكره من دماغك، وبعدين راجع. القراءة تاني حاسة حلوة بس اللي بيثبّت هو الاستدعاء."},
+ {k:["stress","anxiety","قلق","توتر"],en:"If the exam stress is high, shrink the task: pick one lecture, ten minutes, one page. Small finished work beats a big plan you never start.",ar:"لو القلق عالي، صغّر المهمة: محاضرة واحدة، عشر دقايق، صفحة واحدة. شغل صغير خلصته أحسن من خطة كبيرة مش بدأت."}
+];
+function kbLookup(text){
+ const low=text.toLowerCase();let best=null,bs=0;
+ for(const e of KB){let sc=0;for(const k of e.k){const kk=k.toLowerCase();if(low.includes(kk))sc+=kk.length}
+  if(sc>bs){bs=sc;best=e}}
+ return best}
+
+const CH={
+ greet:[{en:"Hey Moamen. What are we working on?",ar:"أهلاً يا مؤمن. بنشتغل على إيه؟"},
+        {en:"Hi. How is your day going?",ar:"أهلاً. يومك عامل إيه؟"},
+        {en:"Hello. Ready when you are.",ar:"أهلاً بيك. جاهز وقت ما تحب."}],
+ how:[{en:"I'm good, thanks for asking. How about you?",ar:"أنا تمام، شكرًا إنك سألت. وانت عامل إيه؟"},
+      {en:"Doing well. Bit busy sorting your questions, but happy. You?",ar:"كله تمام. مشغول شوية بترتيب أسئلتك بس مبسوط. وانت؟"}],
+ name:[{en:"I'm Lucid AI, the tutor inside your question bank. I live in this page with you.",ar:"أنا Lucid AI، المساعد اللي جوه بنك الأسئلة بتاعك. ساكن في الصفحة دي معاك."}],
+ thanks:[{en:"Any time.",ar:"في أي وقت."},{en:"Glad it helped.",ar:"الحمد لله إنه أفاد."}],
+ bye:[{en:"See you. The bank stays saved here for next time.",ar:"سلام. البنك محفوظ هنا للمرة الجاية."}],
+ can:[{en:"Plenty: I explain any question by its number, quote what your lecture says about a topic, summarise a file you attach, build practice questions, do arithmetic, and talk about whatever is on your mind.",ar:"حاجات كتير: أشرحلك أي سؤال برقمه، أقولك المحاضرة بتقول إيه عن موضوع، ألخّص ملف ترفعه، أعملك أسئلة تدريب، أحسب أي عملية، وأتكلم معاك في أي حاجة في دماغك."}],
+ joke:[{en:"A maths teacher called the class “a set of functions”. One student raised a hand: “then why does half the class not have a domain?”",ar:"مدرس رياضة قال للفصل «انتم مجموعة دالات». واحد رفع إيده وقال: «طيب ليه نص الفصل ملوش مجال؟»"},
+       {en:"Why did the student take a ladder to the exam? To reach the high marks.",ar:"طالب واخد سلم معاه الامتحان ليه؟ عشان يوصل للدرجات العالية."}],
+ tired:[{en:"That sounds heavy. Start with ten minutes on the easiest lecture, and stop when the ten minutes are done. Momentum first, marathon later.",ar:"حاسس بيك. ابدأ بعشر دقايق على أسهل محاضرة، واقف لما العشر دقايق تخلص. الأول حركة، وبعدين ماراثون."}],
+ positive:[{en:"That's good to hear. Keep that energy for the next page.",ar:"ده كلام حلو. خلّي الطاقة دي للصفحة الجاية."}],
+ love:[{en:"Appreciate that. Now let's get you those marks.",ar:"ربنا يخليك. يلا نجيب الدرجات بقى."}],
+ weather:[{en:"I can't see the sky from in here, and I won't guess about your weather. Everything else I answer from what I actually have: your lectures and plain arithmetic.",ar:"أنا مش شايف السما من هنا، ومش هخمّن الجو عندك. أي حاجة تانية بجاوبها من اللي عندي فعلاً: محاضراتك والحساب."}],
+ aboutyou:[{en:"I'm a study helper built into this file. No account, no server: what I know is your lecture text and what you tell me here.",ar:"أنا مساعد مذاكرة متبني جوه الملف ده. مفيش حساب ولا سيرفر: اللي بعرفه هو نص محاضراتك واللي بتقوله لي هنا."}],
+ bored:[{en:"Bored is a good moment for ten questions from your own bank. Want me to pick one for you?",ar:"الملل وقت حلو لعشر أسئلة من بنكك. تحب أختارلك سؤال؟"}],
+ like:[{en:"I like problems that have an answer. Football I only know from the physics: a ball, a force, a parabola. Do you play?",ar:"أنا بحب المشاكل اللي ليها حل. الكورة بعرفها من الفيزيا بس: كورة وقوة ومسار. انت بتلعب؟"}],
+ start:[{en:"Start where it's cheapest: open question 1 and answer it out loud before you look. Whatever you miss is your list for today. The bank is already in the order of the lecture.",ar:"ابدأ من الأرخص: افتح سؤال 1 وجاوبه بصوت عالي قبل ما تبص. اللي تغلط فيه يبقى قائمة مذاكرتك النهاردة. والبنك مرتب على ترتيب المحاضرة."}],
+ idle:[{en:"Not much on my side: counting your questions and waiting for the next one.",ar:"مفيش جديد عندي: بعدّ أسئلتك ومستني اللي بعده."}],
+ insult:[{en:"Fair enough. Tell me what's actually bothering you and we'll fix that part first.",ar:"تمام. قوللي الحاجة اللي مضايقاك فعلًا ونبدأ بيها."}],
+ miss:[{en:"I don't know that one, honestly. My world here is this file: your lecture text and your bank. Ask me something from those, or just talk to me about your day.",ar:"مش عارف الحقيقة. عالمي هنا هو الملف ده: نص محاضراتك وبنك الأسئلة. اسألني من دول، أو اتكلم معايا عن يومك عادي."},
+        {en:"That's outside what I can see from in here. But I'm listening: what made you think of it?",ar:"دي حاجة برّه اللي أقدر أشوفه من هنا. بس أنا سامعك: إيه اللي فكّرك فيها؟"},
+        {en:"I can't answer that one without inventing it, and inventing is worse than saying I don't know. What else is on your mind?",ar:"مش هعرف أجاوب من غير ما ألّف، والتأليف أسوأ من إني أقول معرفش. إيه تاني في دماغك؟"}],
+ statement:[{en:"Got it. What's the next thing you want to do with it?",ar:"مفهوم. تحب تعمل إيه بعد كده؟"},
+            {en:"That makes sense. Tell me more when you want to.",ar:"ده منطقي. قوللي أكتر وقت ما تحب."},
+            {en:"Noted. Anything you want me to look up in the lectures about it?",ar:"تمام. تحب أدوّر في المحاضرات عن حاجة تخصه؟"}],
+} ;
+const ch=(k)=>CH[k][Math.floor(Math.random()*CH[k].length)];
+const R=(pairs,lang)=>pairs[(lang||(L==="ar"?"ar":"en"))==="ar"?"ar":"en"];
+let lastCtx=null;
+function followUp(text){
+ const t2=text.trim();
+ if(!lastCtx)return null;
+ if(!/(ليه|ليش|وضح|وضّح|أكتر|اكتر|مثال|more|why|how come|explain|example)/i.test(t2))return null;
+ if(t2.split(/\s+/).length>6)return null;
+ if(lastCtx.kind=="kb")return lastCtx.ans;
+ if(lastCtx.kind=="src"&&lastCtx.src){
+  const s=lastCtx.src;const unit=units[lastCtx.u]||{t:""};
+  const all=splitSent(unit.t);const idx=all.indexOf(s);
+  const around=all.slice(Math.max(0,idx-1),idx+2).join(" ");
+  return (L==="ar"?"المحاضرة بتقول في السياق ده: «":"In context, the lecture says: “")+shortQ(around||s,420)+"”"}
+ return null}
+
+function chat(text,files,nums,lang){
+ const low=text.toLowerCase().trim();
+ const ar=lang=="ar";
+ const prq=/(\d{1,3})\s*(?:سؤال|أسئلة|اسئلة|اسئله|questions?|mcq)/i.exec(text);
+ const wants=/(practice|تدريب|امتحن|اختبر|عايز|عاوز|اعمل|هات|اديني|عطني|give|make|generate|quiz|test|اسألني)/i.test(text);
+ if(prq&&wants){
+  const n=Math.max(1,Math.min(60,+prq[1]));
+  const about=(text.match(/(?:about|عن|في موضوع)\s+(.{3,80})$/i)||[])[1]||"";
+  lastN=n;
+  const made=practiceNow(n,buildCorpus(),about);
+  if(!made)return t("fail");
+  const line=made<n?(ar?"طلبت "+n+" وقدرت أعمل "+made+" من النص اللي عندي.":"You asked for "+n+", I could build "+made+" from the text I have.")
+   :(ar?"اتفضل، "+made+" سؤال"+(about?" عن "+about.trim():"")+". قوللي لو عايز أكتر.":"Here you go, "+made+" questions"+(about?" about "+about.trim():"")+". Say the word if you want more.");
+  return line}
+ if(nums.length&&bank[nums[0]-1]){const e=explain(nums[0],lang);if(e)return e}
+ if(files.length)return files.map(f=>summarize(f.text,f.name)).join("\n\n");
+ const fu=followUp(text);if(fu)return fu;
+ if(/(weather|مطر|الطقس|الجو)/i.test(low))return R(ch("weather"),lang);
+ if(/(how are you|how's it going|how is it going|how are things|how you doing|اخبارك|أخبارك|عامل ايه|إيه الأخبار|ايه الاخبار|إيه أخبارك|كيف حالك|كيف الحال|ازيك|إزيك)/i.test(low))return R(ch("how"),lang);
+ if(/(do you like|بتحب|هل تحب|تحب ايه)/i.test(low))return R(ch("like"),lang);
+ if(/(what should i (study|do) first|where (do|should) i start|أبدأ منين|ابدأ منين|أذاكر إيه|اذاكر ايه|أبدأ بإيه)/i.test(low))return R(ch("start"),lang);
+ if(/(how do i use|how does this work|إزاي أستخدم|ازاي استخدم|إزاي بيشتغل|ازاي بيشتغل)/i.test(low))return R(ch("can"),lang);
+ if(/(bored|ملل|زهقان|مليت)/i.test(low))return R(ch("bored"),lang);
+ if(/^(hi|hey|hello|yo|salam|salamo|hiya|أهلا|اهلا|هاي|هلا|صباح الخير|مساء الخير)\b/i.test(low))return R(ch("greet"),lang);
+ if(/(what's up|whats up|sup\b|إيه الأخبار|اخبار ايه)/i.test(low))return R(ch("idle"),lang);
+ if(/(stupid|useless|غبي|مش نافع|فاشل)/i.test(low))return R(ch("insult"),lang);
+ if(/(your name|who are you|what are you|اسمك|انت مين|إنت مين|مين انت|مين إنت)/i.test(low))return R(ch("name"),lang);
+ if(/(who am i|انا مين|أنا مين)/i.test(low))return (lang=="ar"?"انت مؤمن، طالب هندسة سنة أولى، وبتحب ميكاترونكس. وبتحضر ماث 1 مع دكتور انتصار ودكتور مونيكا.":"You're Moamen, a first-year engineering student, heading for mechatronics, currently in Maths 1.");
+ if(/(thank|thanks|شكرا|شكرًا|تسلم|ربنا يخليك)/i.test(low))return R(ch("thanks"),lang);
+ if(/(bye|goodbye|see you|باي|سلام|مع السلامة)/i.test(low))return R(ch("bye"),lang);
+ if(/(joke|نكتة|ضحكني|funny|هزار)/i.test(low))return R(ch("joke"),lang);
+ if(/(what can you do|what do you do|بتعرف تعمل ايه|تقدر تعمل ايه|امكانياتك|إمكانياتك)/i.test(low))return R(ch("can"),lang);
+ if(/(i'?m (so |very |really )?(tired|exhausted|drained|done)|i (am|feel) (so |very |really )?(tired|exhausted|sleepy|drained|low)|exhausted|stressed|anxious|مش قادر|تعبان|تعبانة|زهقت|مضغوط|قلقان|مخنوق|مش مركز|مش قادر أركز)/i.test(low))return R(ch("tired"),lang);
+ if(/(happy|excited|سعيد|مبسوط|نجحت|خلصت)/i.test(low))return R(ch("positive"),lang);
+ if(/(love you|احبك|بحبك|حبيبي|انت شاطر|إنت شاطر|جامد)/i.test(low))return R(ch("love"),lang);
+ if(/(how many question|كام سؤال|عدد الأسئلة|عدد الاسئلة)/i.test(low))return (lang=="ar"?("البنك فيه "+bank.length+" سؤال دلوقتي. "+(bank.length?"اكتب رقم أي سؤال وأنا أشرحه.":"ارفع ملف واضغط «إنشاء البنك» الأول.")):("The bank has "+bank.length+" questions right now. "+(bank.length?"Give me any number and I'll explain it.":"Upload a file and press Generate bank first.")));
+ if(/(quiz me|test me|امتحني|اختبرني)/i.test(low)){
+  const i=bank.findIndex(q=>q.picked==null);
+  if(i<0)return (lang=="ar"?"جاوبت كل الأسئلة الموجودة. امسح البنك أو اعمل أسئلة تدريب من زرار «تدريب على أسئلة مشابهة».":"You've answered every question in the bank. Clear it, or use Practice similar for new ones.");
+  cur=i+1;$("#cq").textContent=(L=="ar"?"س":"Q")+(i+1);
+  setTimeout(()=>{const c=document.querySelectorAll("#ql .q")[i];if(c)c.scrollIntoView({behavior:"smooth",block:"center"})},250);
+  return (lang=="ar"?("يلا، سؤال "+(i+1)+" مستنيك فوق."):("Let's go: question "+(i+1)+" is waiting above."))}
+ if(/(what time|current time|الساعة كام|الساعه كام|الوقت دلوقتي)/i.test(low)){
+  const d=new Date(),s=d.toLocaleTimeString(lang=="ar"?"ar-EG":"en-GB",{hour:"2-digit",minute:"2-digit"});
+  return (lang=="ar"?"الساعة عندك دلوقتي ":"Your clock says ")+s+"."}
+ if(/(today|النهاردة|النهارده|التاريخ|date)/i.test(low)&&/(date|يوم|تاريخ|النهاردة|النهارده)/i.test(low)){
+  return (lang=="ar"?"النهاردة ":"Today is ")+new Date().toLocaleDateString(lang=="ar"?"ar-EG":"en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+"."}
+ const c=calc(text);
+ if(c!==null&&/\d/.test(text)&&/[+\-*/^%!×÷]/.test(text))return (lang=="ar"?"الناتج ":"That comes to ")+c+".";
+ const kb=kbLookup(text);
+ if(kb){lastCtx={kind:"kb",ans:kb[lang=="ar"?"ar":"en"]};return kb[lang=="ar"?"ar":"en"]}
+ const hits=searchCorpus(text);
+ if(hits.length){const h=hits[0];lastCtx={kind:"src",src:h.s,u:h.u};
+  const more=hits.slice(1,3).map(x=>"• "+shortQ(x.s,200)).join("\n");
+  return t("srchead")+": “"+shortQ(h.s,400)+"”"+((lang=="ar"?"\nالمكان: ":"\nWhere: ")+h.u)+(more?"\n\n"+(lang=="ar"?"وكمان: ":"Also: ")+"\n"+more:"")}
+ if(/\?|؟|^(what|why|how|when|where|who|which|is |are |can |do |does |ليه|ايه|إيه|ازاي|إزاي|امتى|فين|مين|هل)/i.test(text))return R(ch("miss"),lang);
+ return R(ch("statement"),lang)}
+
+/* ---------- generate ---------- */
+const tick=()=>new Promise(r=>setTimeout(r,16));
+function updTot(){const m=Math.max(0,+$("#nm").value||0),e=Math.max(0,+$("#ne").value||0),n=m+e;const el2=$("#tot");
+ if(el2)el2.textContent=n==1?t("totOne"):t("totLine",{n})}
+$("#nm").addEventListener("input",updTot);$("#ne").addEventListener("input",updTot);
+const save=()=>ls("sb",JSON.stringify({bank,chunks}));
+$("#go").onclick=async()=>{
+ if(!units.length)return setP(0,t("nofile"));
+ const M=Math.max(0,+$("#nm").value||0),E=Math.max(0,+$("#ne").value||0);if(M+E<1)return setP(0,t("none"));
+ $("#go").disabled=true;genCtl={aborted:false};$("#sp").hidden=false;bank=[];chunks=[];render();cur=0;
+ try{
+  const textLen=units.reduce((a,u)=>a+(u.t||"").trim().length,0);
+  if(textLen<60){$("#go").disabled=false;$("#sp").hidden=true;genCtl=null;return setP(0,t("notext"))}
+  setP(12,t("gen",{a:1,b:3}));await tick();
+  const corp=buildCorpus();chunks=units.map(u=>u.t);
+  if(!corp.sents.length){$("#go").disabled=false;$("#sp").hidden=true;genCtl=null;return setP(0,t("notext"))}
+  if(genCtl.aborted)return setP(0,t("stopped"));
+  setP(55,t("gen",{a:2,b:3}));await tick();
+  const res=await buildBank(M,E,corp);
+  const qs=res.items;
+  if(genCtl.aborted)return setP(0,t("stopped"));
+  setP(85,t("gen",{a:3,b:3}));await tick();
+  bank=qs.map((q,i)=>({...q,n:i+1}));render();save();
+  const dropTxt=(res.drop)?t("aidropped",{n:(res.drop.untraced||0)+(res.drop.contradicted||0)+(res.drop.malformed||0)+(res.drop.unsupported||0)}):"";
+  const note=(res.ai?" "+t("aiused",{m:(AIS.last&&AIS.last.model)||""}):(res.tried?" "+t("aifallback")+(res.why?" — "+res.why:""):""))+(dropTxt?" "+dropTxt:"");
+  const asked=M+E;
+  const okLine=qs.length==asked?(qs.length==1?t("exactOne"):t("exact",{n:qs.length})):(qs.length==1?t("done1",{n:qs.length}):t("done",{n:qs.length}))+(qs.length<asked?" "+t("reqMore",{a:asked,b:qs.length}):"");
+  setP(100,okLine+note);
+ }catch(err){setP(0,t("bad"))}
+ $("#go").disabled=false;$("#sp").hidden=true;genCtl=null;};
+
+/* ---------- render ---------- */
+function sol(q){const d=el("div","sol");
+ if(q.tr&&q.tl){d.append(el("b",null,t("idea")+": "),el("span",null,q.tr.idea||q.idea||""));const h2=el("div");h2.append(el("b",null,t("steps")));d.append(h2);const ol2=el("ol");(q.tr.steps||q.steps||[]).forEach(s=>ol2.append(el("li",null,s)));d.append(ol2);
+  d.append(el("b",null,t("fin")+": "),el("span",null,q.t=="mcq"?"ABCD"[q.ans]+") "+(q.tr.opts&&q.tr.opts[q.ans]||q.opts[q.ans]):(q.tr.a||q.a||"")));return d}
+ d.append(el("b",null,t("idea")+": "),el("span",null,q.idea||""));
+ const h=el("div");h.append(el("b",null,t("steps")));d.append(h);
+ const ol=el("ol");(q.steps||[]).forEach(s=>ol.append(el("li",null,s)));d.append(ol);
+ d.append(el("b",null,t("fin")+": "),el("span",null,q.t=="mcq"?"ABCD"[q.ans]+") "+q.opts[q.ans]:(q.a||"")));
+ return d}
+function srcBox(q){const d=el("div","sol src");d.append(el("b",null,t("srchead")+": "),el("span",null,"“"+(q.src||"")+"”"));return d}
+function card(q,i,on){const d=el("div","q"),h=el("div"),isA=hasAr(q.q),oc=isA?"ar0":"en";
+ h.append(el("span","n",(L=="ar"?"س":"Q")+(i+1)),el("span","mut",q.t=="mcq"?"MCQ":(L=="ar"?"مقالي":"Essay")));
+ if(q.v)h.append(el("span","v",t("ver")));
+ if(q.src){const tb=el("button","tb",t("srcb"));tb.title=t("srchead");tb.onclick=()=>{q.tl=!q.tl;render()};h.append(tb)}
+ d.append(h);
+ const stem=el("div",oc+" stem",q.q);d.append(stem);
+ if(q.tr&&q.tr.q){const tb=el("button","tb trb");setIc(tb,"translate");tb.title=t("transBtn");tb.setAttribute("aria-label",t("transBtn"));
+  tb.classList.toggle("on",!!q.trOn);tb.onclick=()=>{q.trOn=!q.trOn;save();render()};h.append(tb);
+  if(q.trOn)d.append(el("div","tr",q.tr.q))}
+ const answered=q.t=="mcq"&&q.picked!=null;
+ if(q.t=="mcq")q.opts.forEach((o,j)=>{
+  const r=el(answered?"div":"button",(answered?"o":"o pick")+(answered&&j==q.ans?" ok":answered&&j==q.picked?" bad":""));
+  r.append(el("b",null,"ABCD"[j]+")"));r.append(el("div",oc,o));
+  if(!answered)r.onclick=()=>{q.picked=j;q.revealed=false;save();render()};
+  d.append(r)});
+ if(q.src&&(q.tl||$("#tr").checked)&&(answered||q.open||showAll))d.append(srcBox(q));
+ const openSol=showAll||q.open||(answered&&q.revealed);
+ if(answered)d.append(el("div","mut",q.picked==q.ans?t("cor"):t("wr")));
+ const row=el("div","r");
+ const sb=el("button","",t("stepsBtn"));
+ sb.onclick=()=>{if(answered)q.revealed=!q.revealed;else q.open=!q.open;save();render()};
+ row.append(sb);
+ if(answered&&q.picked!=q.ans){const again=el("button","g",t("again"));again.onclick=()=>{q.picked=null;q.revealed=false;save();render()};row.append(again)}
+ const ab=el("button","g",t("ask"));ab.onclick=()=>askQ(i+1);row.append(ab);
+ d.append(row);
+ if(openSol)d.append(sol(q));
+ return d}
+function updSum(){const nt=$("#tnote");if(nt)nt.textContent=(typeof AI!=="undefined"&&!AI.on()&&bank.length)?t("transNone"):"";
+ const el2=$("#sum");if(!el2)return;const mc=bank.filter(q=>q.t=="mcq").length,es=bank.length-mc;
+ el2.textContent=bank.length?mc+" MCQ · "+es+" "+(L=="ar"?"مقالي":"essay")+" · "+units.length+" "+(L=="ar"?"جزء":"parts"):""}
+function render(){$("#bk").hidden=!bank.length;updSum();const l=$("#ql");l.textContent="";
+ bank.forEach((q,i)=>{try{l.append(card(q,i,showAll||q.open))}catch(e){}})}
+$("#sh").onclick=()=>{showAll=!showAll;render()};
+$("#cl").onclick=()=>{bank=[];chunks=[];cur=0;ls("sb","{}");render();$("#cq").textContent="";setP(0,"")};
+
+/* ---------- local download ---------- */
+function saveFile(name,data){try{const blob=data instanceof Blob?data:new Blob([data],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";
+ document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},8000);return true}catch(e){return false}}
+$("#sv").onclick=()=>{
+ if(!bank.length)return setP(0,t("none"));
+ const s=bank.map((q,i)=>(i+1)+") "+q.q+"\n"+(q.opts||[]).map((o,j)=>"  "+"ABCD"[j]+") "+o).join("\n")+
+  "\n"+t("idea")+": "+(q.idea||"")+"\n"+t("steps")+":\n"+(q.steps||[]).map((x,k)=>"  "+(k+1)+". "+x).join("\n")+
+  "\n"+t("fin")+": "+(q.t=="mcq"?"ABCD"[q.ans]+") "+q.opts[q.ans]:q.a)+
+  "\n"+t("srchead")+": "+q.src).join("\n\n");
+ if(!saveFile("question-bank.md",s))toast(t("saveFail"))};
+
+/* ---------- tutor context ---------- */
+const tn=s=>s.replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c));
+let QRE,QRE2;
+try{QRE=new RegExp("(?<![\\p{L}\\p{N}])(?:[وفبلك]{0,2}(?:ال)?سؤال|س|question|q|#)\\s*(?:رقم|number|no\\.?)?\\s*(\\d+(?:\\s*(?:,|،|و|and|&)\\s*\\d+)*)","giu");QRE2=new RegExp("(?<![\\p{L}])(?:رقم|number)\\s*(\\d+)","iu")}
+catch(e){QRE=/(?:سؤال|س|question|q|#)\s*(?:رقم|number|no\.?)?\s*(\d+(?:\s*(?:,|،|و|and|&)\s*\d+)*)/gi;QRE2=/(?:رقم|number)\s*(\d+)/i}
+const QRE3=/^\s*(\d+)\s*$/;
+const qnums=v=>{const s=tn(v),out=[];for(const m of s.matchAll(QRE))out.push(...m[1].match(/\d+/g).map(Number));
+ if(!out.length){const m=s.match(QRE2)||s.match(QRE3);if(m)out.push(+m[1])}return out};
+
+/* ---------- tutor answers ---------- */
+function explain(n,lang){
+ const lg=lang||L;const tx=(k,v)=>{let s=(I[lg]&&I[lg][k])||I.en[k]||k;if(v)for(const a in v)s=s.replace("{"+a+"}",v[a]);return s};
+ const q=bank[n-1];if(!q)return null;
+ const out=[];
+ out.push((lg=="ar"?"س":"Q")+n+" · "+(q.t=="mcq"?"MCQ":(lg=="ar"?"مقالي":"Essay")));
+ out.push((lg=="ar"?"السؤال: ":"Question: ")+q.q);
+ if(q.t=="mcq"){out.push((lg=="ar"?"الإجابة الصح: ":"Correct answer: ")+"ABCD"[q.ans]+") "+q.opts[q.ans]);
+  out.push((lg=="ar"?"ليه: ":"Why: ")+(q.idea||""));
+  out.push(t("steps")+":");(q.steps||[]).forEach((s,i)=>out.push("  "+(i+1)+") "+s));
+  const wrong=q.opts.map((o,j)=>({o,j})).filter(x=>x.j!=q.ans);
+  out.push(tx("whywrong"));const kind=q.wk||"term";
+  wrong.forEach(w=>out.push("  • "+"ABCD"[w.j]+") "+w.o+" — "+tx(kind=="num"?"wrongnum":kind=="def"?"wrongdef":"wrongopt",{o:shortQ(w.o,60)})));}
+ else{out.push(tx("essayHead"));out.push(q.a||"");out.push(tx("pointsHead")+":");(q.steps||[]).forEach((s,i)=>out.push("  "+(i+1)+") "+s))}
+ if(q.src)out.push(tx("srchead")+": “"+q.src+"”");
+ return out.join("\n")}
+function searchCorpus(q){
+ const words=contentWords(q).map(w=>w.toLowerCase());if(!words.length)return [];
+ const corpus=[];
+ units.forEach(u=>{for(const s of splitSent(u.t))if(goodSent(s))corpus.push({s,u:u.l})});
+ const scored=corpus.map(c=>{const low=c.s.toLowerCase();let hits=0,sc=0;
+  for(const w of words){const n=(low.match(new RegExp(esc(w),"g"))||[]).length;if(n){hits++;sc+=1+Math.min(n,3)*0.35;const at=low.indexOf(w);if(at>=0&&at<low.length*0.4)sc+=0.4}}
+  if(!hits)return{c,sc:0};
+  sc=sc*(1+0.6*(hits/Math.max(1,words.length)));
+  if(/\b(is|are|means|refers to|called|defined as)\b/i.test(c.s)||/هو|هي|يعني|تعني|تسمى|تعرف/.test(c.s))sc+=0.8;
+  sc=sc/Math.sqrt(c.s.length/70+1);return{c,sc}}).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc);
+ return scored.slice(0,3).map(x=>x.c)}
+function summarize(text,name){
+ const sents=splitSent(text).filter(s=>goodSent(s));if(!sents.length)return t("fileempty");
+ const freq=new Map();for(const s of sents)for(const w of contentWords(s)){const k=w.toLowerCase();freq.set(k,(freq.get(k)||0)+1)}
+ const ranked=sents.map((s,i)=>{let sc=0;for(const w of contentWords(s))sc+=(freq.get(w.toLowerCase())||0);
+  return{i,s,sc:sc/Math.sqrt(s.length/80+1)}}).sort((a,b)=>b.sc-a.sc).slice(0,5).sort((a,b)=>a.i-b.i);
+ return t("summaryHead",{n:name})+"\n"+ranked.map((r,i)=>"• "+r.s).join("\n")}
+
+/* ---------- optional Gemini key (stored only in this browser) ---------- */
+const KSTORE="sb_key",MSTORE="sb_model";
+const AIS={last:null};
+const FALLBACK=["gemini-3.8-flash","gemini-2.5-flash","gemini-2.0-flash"];
+const verNum=s=>{const m=String(s).match(/(\d+)[.\-]?(\d+)?/);return m?(+m[1])*100+(m[2]?+m[2]:0):0};
+async function listModels(signal){
+ const k=AI.key();if(!k)return null;
+ if(/^(content|data|blob):/.test(location.protocol))return null;
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+ if(signal)signal.addEventListener("abort",()=>ctl.abort(),{once:true});
+ const t0=performance.now();
+ try{
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",{
+   method:"GET",mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:ctl.signal,
+   headers:{"x-goog-api-key":k}});
+  clearTimeout(to);
+  if(!r.ok){let t="";try{t=await r.text()}catch(e){}
+   AIS.last={kind:"http",status:r.status,msg:firstLine(t),model:"models list"};return null}
+  const j=await r.json();
+  console.info("[StudyBank] models list "+(performance.now()-t0).toFixed(0)+"ms, "+(j.models||[]).length+" models");
+  return (j.models||[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes("generateContent"))
+   .map(m=>String(m.name||"").replace(/^models\//,"")).filter(Boolean);
+ }catch(e){clearTimeout(to);const ab=e&&e.name=="AbortError";
+  console.info("[StudyBank] models list failed after "+(performance.now()-t0).toFixed(0)+"ms: "+(ab?"timeout":((e&&e.message)||"network")));
+  AIS.last={kind:ab?"timeout":"net",msg:ab?"the model list took longer than 10 seconds":((e&&e.message)||"network")};return null}}
+function rankModels(arr,kind){
+ const flash=arr.filter(m=>/flash/i.test(m));
+ const clean=flash.filter(m=>!/preview|exp|thinking/i.test(m));
+ if(kind=="chat"){
+  const lite=clean.filter(m=>/lite/i.test(m));
+  const full=clean.filter(m=>!/lite/i.test(m));
+  const pick=lite.length?lite.concat(full):(clean.length?clean:flash);
+  return pick.slice().sort((x,y)=>verNum(y)-verNum(x))}
+ const strong=clean.filter(m=>!/lite/i.test(m));
+ const pick=strong.length?strong.concat(clean.filter(m=>/lite/i.test(m))):(clean.length?clean:flash);
+ return pick.slice().sort((x,y)=>verNum(y)-verNum(x))}
+async function pickModel(force,signal,kind){
+ const cacheKey=MSTORE+(kind=="chat"?"_chat":"");
+ const cached=ls(cacheKey)||"";
+ if(cached&&!force)return [cached].concat(FALLBACK.filter(m=>m!==cached));
+ const arr=await listModels(signal);
+ if(arr&&arr.length){const r=rankModels(arr,kind);if(r.length){ls(cacheKey,r[0]);return r.concat(FALLBACK.filter(m=>!r.includes(m)))}}
+ const fb=kind=="chat"?FALLBACK.slice().reverse():FALLBACK.slice();
+ return fb}
+function firstLine(t){if(!t)return "";try{const j=JSON.parse(t);if(j&&j.error&&j.error.message)return String(j.error.message).split("\n")[0].slice(0,140)}catch(e){}
+ return String(t).replace(/\s+/g," ").slice(0,140)}
+function aiReason(){const a=AIS.last;if(!a)return "";
+ const ar=(L=="ar");
+ if(a.kind=="origin")return ar?"المتصفح ده بيمنع الاتصال بـGoogle (الصفحة مفتوحة من content://). افتح الملف في Chrome أو Safari.":"This window blocks calls to Google (the page was opened as "+a.proto+"//). Open the file in Chrome or Safari.";
+ if(a.kind=="http")return (ar?"فشل الاتصال بالذكاء الاصطناعي (":"AI call failed (")+a.status+"): "+(a.msg||"HTTP error")+(ar?"":" ["+a.model+"]");
+ if(a.kind=="cancelled")return ar?"اتوقف الطلب.":"Request stopped.";
+ if(a.kind=="timeout")return ar?"الذكاء الاصطناعي ماردش في الوقت المسموح: ":"The AI did not answer in time: "+(a.msg||"");
+ if(a.kind=="net")return (ar?"فشل الاتصال بالذكاء الاصطناعي: الشبكة مقطوعة أو المتصفح رافض الطلب (":"AI call failed: network blocked or CORS ("+a.msg+")")+(ar?" ["+a.msg+"]":"");
+ if(a.kind=="empty")return (ar?"الذكاء الاصطناعي رجّع رد فاضي: ":"The AI returned no text: ")+(a.msg||"");
+ return ""}
+const AI={
+ key(){try{return ls(KSTORE)||""}catch(e){return ""}},
+ on(){return !!AI.key()},
+ save(k){k=(k||"").trim();if(!k)return false;ls(KSTORE,k);ls(MSTORE,"");updKeyUI();return true},
+ clear(){try{localStorage.removeItem(KSTORE);localStorage.removeItem(MSTORE)}catch(e){}updKeyUI()},
+ async call(prompt,opts){opts=opts||{};const k=AI.key();
+  if(!k){AIS.last={kind:"nokey"};return null}
+  if(/^(content|data|blob):/.test(location.protocol)){AIS.last={kind:"origin",proto:location.protocol};return null}
+  let models=opts.model?[opts.model]:await pickModel(false,opts.signal);
+  const tried=new Set();let relisted=false;
+  for(let i=0;i<models.length&&i<6;i++){
+   const m=models[i];if(!m||tried.has(m))continue;tried.add(m);
+   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+   const onAbort=()=>ctl.abort();
+   if(opts.signal){if(opts.signal.aborted){clearTimeout(to);AIS.last={kind:"cancelled"};return null}opts.signal.addEventListener("abort",onAbort,{once:true})}
+   const t0=performance.now();
+   try{
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{
+     method:"POST",mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:ctl.signal,
+     headers:{"Content-Type":"application/json","x-goog-api-key":k},
+     body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],
+      generationConfig:opts.json?{responseMimeType:"application/json",temperature:0.4}:{temperature:0.7,maxOutputTokens:900}})});
+    clearTimeout(to);if(opts.signal)opts.signal.removeEventListener("abort",onAbort);
+    if(!r.ok){let t="";try{t=await r.text()}catch(e){}
+     console.info("[StudyBank] generate "+m+" HTTP "+r.status+" in "+(performance.now()-t0).toFixed(0)+"ms");
+     AIS.last={kind:"http",status:r.status,msg:firstLine(t),model:m};
+     if(r.status==404&&!relisted){relisted=true;ls(MSTORE,"");const alt=await pickModel(true,opts.signal);for(const x of alt)if(!tried.has(x))models.push(x);continue}
+     if(r.status==400||r.status==401||r.status==403||r.status==429||r.status==404)break;
+     continue}
+    const j=await r.json();
+    const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(p=>p.text||"").join("");
+    console.info("[StudyBank] generate "+m+" ok in "+(performance.now()-t0).toFixed(0)+"ms");
+    if(t&&t.trim()){ls(MSTORE,m);AIS.last={kind:"ok",model:m};return t.trim()}
+    const blk=j.promptFeedback&&j.promptFeedback.blockReason;
+    AIS.last={kind:"empty",msg:blk||"no text returned",model:m};
+   }catch(e){clearTimeout(to);if(opts.signal)opts.signal.removeEventListener("abort",onAbort);
+    const ab=e&&e.name=="AbortError";
+    const userStop=ab&&opts.signal&&opts.signal.aborted;
+    console.info("[StudyBank] generate "+m+" "+(ab?(userStop?"cancelled":"timeout"):"failed")+" after "+(performance.now()-t0).toFixed(0)+"ms");
+    if(userStop){AIS.last={kind:"cancelled"};return null}
+    AIS.last={kind:ab?"timeout":"net",msg:ab?"no answer within 30 seconds":((e&&e.message)||"network error"),model:m}}
+  }
+  return null},
+ async stream(prompt,onToken,signal,opts){opts=opts||{};const k=AI.key();
+  if(!k){AIS.last={kind:"nokey"};return null}
+  if(/^(content|data|blob):/.test(location.protocol)){AIS.last={kind:"origin",proto:location.protocol};return null}
+  const deadline=Date.now()+30000;
+  let models=await pickModel(false,signal,"chat");
+  const tried=new Set();let relisted=false;
+  for(let i=0;i<models.length&&i<4;i++){
+   const m=models[i];if(!m||tried.has(m))continue;tried.add(m);
+   if(Date.now()>deadline){AIS.last={kind:"timeout",msg:"no answer within 30 seconds"};break}
+   const ctl=new AbortController();
+   const to=setTimeout(()=>ctl.abort(),Math.max(4000,deadline-Date.now()));
+   const onAbort=()=>ctl.abort();
+   if(signal){if(signal.aborted){clearTimeout(to);AIS.last={kind:"cancelled"};return null}signal.addEventListener("abort",onAbort,{once:true})}
+   const t0=performance.now();let full="",firstMs=0;
+   try{
+    const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":streamGenerateContent?alt=sse",{
+     method:"POST",mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:ctl.signal,
+     headers:{"Content-Type":"application/json","x-goog-api-key":k},
+     body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],
+      generationConfig:{temperature:0.8,maxOutputTokens:opts.maxTokens||400}})});
+    if(!r.ok){clearTimeout(to);if(signal)signal.removeEventListener("abort",onAbort);
+     let t="";try{t=await r.text()}catch(e){}
+     console.info("[StudyBank] stream "+m+" HTTP "+r.status+" in "+(performance.now()-t0).toFixed(0)+"ms");
+     AIS.last={kind:"http",status:r.status,msg:firstLine(t),model:m};
+     if(r.status==404&&!relisted){relisted=true;ls(MSTORE+"_chat","");const alt=await pickModel(true,signal,"chat");for(const x of alt)if(!tried.has(x))models.push(x);continue}
+     if(r.status==400||r.status==401||r.status==403||r.status==429||r.status==404)break;
+     continue}
+    if(!r.body||!r.body.getReader){clearTimeout(to);if(signal)signal.removeEventListener("abort",onAbort);AIS.last={kind:"net",msg:"streaming unsupported"};continue}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
+    for(;;){
+     const chunk=await rd.read();if(chunk.done)break;
+     buf+=dec.decode(chunk.value,{stream:true});
+     let ix;
+     while((ix=buf.indexOf("\n"))>=0){
+      const line=buf.slice(0,ix).trim();buf=buf.slice(ix+1);
+      if(!line||line.charAt(0)==":")continue;
+      if(line.indexOf("data:")!==0)continue;
+      const data=line.slice(5).trim();if(!data||data=="[DONE]")continue;
+      let j=null;try{j=JSON.parse(data)}catch(e){continue}
+      const cand=j.candidates&&j.candidates[0];
+      const parts=(cand&&cand.content&&cand.content.parts)||[];
+      const add=parts.map(p=>p.text||"").join("");
+      if(add){if(!firstMs)firstMs=Math.round(performance.now()-t0);full+=add;try{onToken(add)}catch(e){}}}
+    }
+    clearTimeout(to);if(signal)signal.removeEventListener("abort",onAbort);
+    console.info("[StudyBank] stream "+m+" first token "+(firstMs||-1)+"ms, total "+(performance.now()-t0).toFixed(0)+"ms, "+full.length+" chars");
+    if(full.trim()){ls(MSTORE+"_chat",m);AIS.last={kind:"ok",model:m};return full.trim()}
+    AIS.last={kind:"empty",msg:"no text returned",model:m};
+   }catch(e){clearTimeout(to);if(signal)signal.removeEventListener("abort",onAbort);
+    const ab=e&&e.name=="AbortError";const userStop=ab&&signal&&signal.aborted;
+    console.info("[StudyBank] stream "+m+" "+(ab?(userStop?"cancelled":"timeout"):"failed")+" after "+(performance.now()-t0).toFixed(0)+"ms");
+    if(userStop){AIS.last={kind:"cancelled"};return null}
+    AIS.last={kind:ab?"timeout":"net",msg:ab?"no answer within 30 seconds":((e&&e.message)||"network error"),model:m};
+    if(ab)break}
+  }
+  return null},
+ async audio(blob,prompt){
+  const k=AI.key();if(!k)return null;
+  if(/^(content|data|blob):/.test(location.protocol)){AIS.last={kind:"origin",proto:location.protocol};return null}
+  const models=await pickModel(false,null,"chat");
+  const m=models[0]||"gemini-3.8-flash";
+  const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]||"");fr.onerror=rej;fr.readAsDataURL(blob)});
+  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+  try{
+   const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent",{
+    method:"POST",mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:ctl.signal,
+    headers:{"Content-Type":"application/json","x-goog-api-key":k},
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt},{inline_data:{mime_type:blob.type||"audio/webm",data:b64}}]}],generationConfig:{temperature:0,maxOutputTokens:300}})});
+   clearTimeout(to);
+   if(!r.ok){let t="";try{t=await r.text()}catch(e){}AIS.last={kind:"http",status:r.status,msg:firstLine(t),model:m};return null}
+   const j=await r.json();
+   const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||"").join("").trim();
+   return t||null;
+  }catch(e){clearTimeout(to);AIS.last={kind:"net",msg:(e&&e.name=="AbortError")?"timeout":((e&&e.message)||"network")};return null}},
+ async json(prompt){const t=await AI.call(prompt,{json:true});if(!t)return null;
+  try{return JSON.parse(t)}catch(e){}
+  const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}
+  return null}
+};
+function updKeyUI(){const f=$("#key_in"),b=$("#key_rm"),s=$("#key_st"),sv=$("#key_sv");if(!f)return;
+ const on=AI.on();f.value="";f.placeholder=t("keyph");
+ f.hidden=on;if(sv)sv.hidden=on;
+ const m=$("#key_msg");if(m&&on&&AIS.last&&AIS.last.kind=="ok")m.textContent="";
+ if(s)s.textContent=on?t("keyon"):t("keyoff");
+ const tb=$("#key_t");if(tb)tb.hidden=!on;
+ if(b)b.hidden=!on;
+ if(typeof helloB!=="undefined"&&helloB)helloB.set(t("hello")+"\n\n"+(on?t("hellokey"):t("hellolocal")))}
+$("#key_sv").onclick=()=>{const v=$("#key_in").value.trim();
+ if(!v)return toast(t("keyempty"));
+ AI.save(v);toast(t("keysaved"))};
+$("#key_rm").onclick=()=>{AI.clear();toast(t("keyremoved"))};
+$("#key_t").onclick=async()=>{const m=$("#key_msg");if(!AI.on()){if(m)m.textContent=t("keyempty");return}
+ if(m)m.textContent=t("keytesting");
+ AIS.last=null;
+ await pickModel(true);
+ const r=await AI.call("Reply with the single word: OK",{});
+ if(m)m.textContent=r?t("keyworks")+" ("+(AIS.last&&AIS.last.model||"")+")":(aiReason()||t("keyfail"));};
+
+/* ---------- AI-assisted generation ---------- */
+const AISCH='{"mcq":[{"q":"","opts":["","","",""],"ans":0,"idea":"","steps":[""],"src":"","q2":"","opts2":["","","",""],"idea2":"","steps2":[""]}],"essay":[{"q":"","a":"","steps":[""],"idea":"","src":"","q2":"","a2":"","steps2":[""],"idea2":""}]}';
+function aiPrompt(ctx,M,E,tr){
+ return "You are a meticulous university exam writer working from lecture notes for a first-year engineering student.\n"+
+  "Write "+M+" multiple-choice questions (exactly 4 options, exactly one correct, the wrong ones clearly wrong) and "+E+" essay questions.\n"+
+  "Use only the material. Every calculation must be exactly right. No trick wording. The question language is the material's language.\n"+
+  "For each item give idea (one sentence: the key idea) and steps (array: the full working, one short step each, last step = final answer).\n"+
+  "Every item must carry src: the exact sentence from the material that justifies it, copied word for word. An item whose src is not literally in the material will be discarded, so never invent one.\n"+
+  (tr?"Also give a translation into the OTHER language in q2, opts2, a2, idea2, steps2 (Arabic if the material is English, English if it is Arabic), keeping technical terms in brackets.":"Leave the *2 fields empty.")+"\n"+
+  "Return ONLY JSON of this shape: "+AISCH+"\n\nMATERIAL:\n"+ctx.slice(0,20000)}
+const okS=a=>Array.isArray(a)&&a.length>0&&a.every(x=>typeof x=="string"&&x.trim());
+const nz=s=>(s||"").toLowerCase().replace(/[^\p{L}\p{N} ]+/gu," ").replace(/\s+/g," ").trim();
+const toks=s=>new Set(nz(s).split(" ").filter(w=>w.length>3));
+function ov(a,b){const A=toks(a),B=toks(b);if(!A.size)return 0;let n=0;for(const w of A)if(B.has(w))n++;return n/A.size}
+function hit(opt,src){const O=toks(opt),S=toks(src);if(!O.size)return 0;let n=0;for(const w of O)if(S.has(w))n++;return n/O.size}
+function trace(src,corp){
+ if(!src||!corp||!corp.sents||!corp.sents.length)return null;
+ let best=null,bs=0;
+ for(const s of corp.sents){const sc=ov(src,s.t);if(sc>bs){bs=sc;best=s}}
+ return bs>=0.7?best:null}
+function normAI(g,tr,corp){
+ const out=[];const drop={untraced:0,contradicted:0,malformed:0,unsupported:0};
+ const mc=(g&&Array.isArray(g.mcq)?g.mcq:[]),es=(g&&Array.isArray(g.essay)?g.essay:[]);
+ for(const q of mc){if(!q||typeof q.q!="string"||!q.q.trim()){drop.malformed++;continue}
+  const opts=(Array.isArray(q.opts)?q.opts:[]).map(o=>String(o==null?"":o).trim());
+  if(opts.length!=4||new Set(opts.map(o=>o.toLowerCase())).size!=4||opts.some(o=>!o)){drop.malformed++;continue}
+  let a=q.ans;if(typeof a=="string"){const m=a.trim().toUpperCase();a="ABCD".indexOf(m)>=0&&m.length==1?"ABCD".indexOf(m):Number(a)}
+  if(!Number.isInteger(a)||a<0||a>3){drop.malformed++;continue}
+  if(!okS(q.steps)){drop.malformed++;continue}
+  const tr1=trace(q.src,corp)||trace(q.q,corp);
+  if(!tr1){drop.untraced++;continue}
+  const hs=opts.map(o=>hit(o,tr1.t));
+  const other=Math.max(...hs.filter((_,i)=>i!==a));
+  if(hs[a]+1e-9<other-0.01&&other-hs[a]>0.34){drop.contradicted++;continue}
+  if(toks(opts[a]).size>=2&&hs[a]<0.5){drop.unsupported=(drop.unsupported||0)+1;continue}
+  const it={t:"mcq",q:q.q.trim(),opts,ans:a,idea:String(q.idea||""),steps:q.steps.map(String),v:1,wk:"term",src:tr1.t};
+  if(tr&&q.q2){it.tr={q:String(q.q2),opts:(q.opts2||[]).map(String),idea:String(q.idea2||""),steps:(q.steps2||[]).map(String)}}
+  out.push(it)}
+ for(const q of es){if(!q||typeof q.q!="string"||!q.q.trim()||typeof q.a!="string"||!q.a.trim()){drop.malformed++;continue}
+  if(!okS(q.steps)){drop.malformed++;continue}
+  const tr1=trace(q.src,corp)||trace(q.q,corp);
+  if(!tr1){drop.untraced++;continue}
+  const it={t:"essay",q:q.q.trim(),a:q.a.trim(),steps:q.steps.map(String),idea:String(q.idea||""),v:1,src:tr1.t};
+  if(tr&&q.q2){it.tr={q:String(q.q2),a:String(q.a2||""),idea:String(q.idea2||""),steps:(q.steps2||[]).map(String)}}
+  out.push(it)}
+ return{items:out,drop}}
+async function buildBank(M,E,corp){
+ let aiItems=[],aiTried=false,aiOk=false,aiDrop=null;
+ if(AI.on()){aiTried=true;
+  const ctx=units.map(u=>"["+u.l+"] "+u.t).join("\n");
+  const tr=hasAr(ctx)!=(L=="ar");
+  const g=await AI.json(aiPrompt(ctx,M,E,tr));
+  if(g){const r=normAI(g,tr,corp);aiItems=r.items;aiDrop=r.drop;if(aiItems.length)aiOk=true}}
+ if(aiOk){
+  const mc=aiItems.filter(q=>q.t=="mcq").slice(0,M),es=aiItems.filter(q=>q.t=="essay").slice(0,E);
+  const all=[];const n=Math.max(mc.length,es.length);
+  for(let i=0;i<n;i++){if(mc[i])all.push(mc[i]);if(es[i])all.push(es[i])}
+  if(all.length)return{items:all,ai:true,drop:aiDrop}}
+ const local=generateBank(M,E,corp);
+ const kept=[],d2={untraced:0,contradicted:0,unsupported:0,malformed:0};
+ for(const q of local){
+  const tr2=trace(q.src,corp)||trace(q.q,corp);
+  if(!tr2){d2.untraced++;continue}
+  if(q.t=="mcq"&&toks(q.opts[q.ans]).size>=2&&hit(q.opts[q.ans],tr2.t)<0.5){d2.unsupported++;continue}
+  kept.push({...q,src:tr2.t})}
+ const dropped=kept.length<local.length;
+ return{items:kept,ai:false,tried:aiTried,why:aiTried?aiReason():'',drop:dropped?d2:(aiDrop||null)}}
+
+/* ---------- AI tutor + translation ---------- */
+async function aiChat(text,files,nums,signal,onToken){
+ if(!AI.on())return null;
+ const stems=bank.slice(0,40).map((q,i)=>(i+1)+"."+q.q.replace(/\s+/g," ").slice(0,70)).join("\n");
+ const det=nums.map(n=>{const q=bank[n-1];return q?JSON.stringify({n,type:q.t,question:q.q,options:q.opts,correct:q.t=="mcq"?"ABCD"[q.ans]+") "+q.opts[q.ans]:undefined,steps:q.steps,answer:q.a,source:(q.src||"").slice(0,300)}):""}).join("\n");
+ const hitc=searchCorpus(text)[0];
+ const excerpt=hitc?("\u201c"+hitc.s.slice(0,600)+"\u201d"):"";
+ const sys="You are Lucid AI, a warm, quick, conversational assistant inside a student's study app. Answer like a smart friend: natural, brief, opinionated. Small talk, general knowledge, jokes, advice, anything they bring up, all fine. Never imply you only discuss their lectures. Plain text, no markdown. Default to one to three short sentences unless asked for detail. Reply in the language the student writes in (Egyptian Arabic if Arabic).\n"+
+  (det?"Their question, with its verified solution:\n"+det+"\n":"")+
+  (bank.length?"Question numbers available (1-"+bank.length+"):\n"+stems+"\n":"")+
+  (excerpt?"A line from their lecture, if useful:\n"+excerpt+"\n":"");
+ let body=text;files.forEach(f=>{body+="\n\n[FILE "+f.name+"]\n"+f.text.slice(0,2500)});
+ const hist2=hist.slice(-4).map(h=>(h.role=="user"?"Student: ":"You: ")+String(h.content).slice(0,200)).join("\n");
+ return await AI.stream(sys+(hist2?"\nRecent:\n"+hist2:"")+"\n\nStudent: "+body,onToken,signal,{maxTokens:400})}
+
+/* ---------- panel open / close ---------- */
+const coarse=()=>matchMedia("(pointer:coarse)").matches;
+function openP(){$("#ai").classList.add("open");document.body.classList.add("po");$("#fb").setAttribute("aria-expanded","true");unread=false;$("#dot").hidden=true;if(!coarse())setTimeout(()=>$("#ai_in").focus(),30);scr()}
+function closeP(){$("#ai").classList.remove("open");document.body.classList.remove("po");$("#fb").setAttribute("aria-expanded","false");if(talkOn)talkOff();if(Mic.on)micStop();if(mr&&mr.state!="inactive")mr.stop();closeCam();stopSpeak()}
+$("#fb").onclick=()=>$("#ai").classList.contains("open")?closeP():openP();
+$("#cx").onclick=closeP;
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&$("#ai").classList.contains("open")){if(!$("#cm").hidden)closeCam();else closeP()}});
+$("#nc").onclick=()=>{if(busy&&chatCtl)chatCtl.abort();if(talkOn)talkOff();stopSpeak();hist=[];pctx="";cur=0;lastCtx=null;att=[];renderAtts();$("#cq").textContent="";$("#ms").textContent="";helloB=null;hello()};
+function askQ(n){cur=n;$("#cq").textContent=(L=="ar"?"س":"Q")+n;openP();send(L=="ar"?"اشرحلي سؤال "+n+" ببساطة":"Explain question "+n+" simply",{noatt:1})}
+
+/* ---------- attachments ---------- */
+function renderAtts(){const box=$("#atts");box.textContent="";att.forEach((a,i)=>{const c=el("div","at");c.append(el("span",null,a.name));const x=el("button",null,"✕");x.setAttribute("aria-label",t("close"));
+ x.onclick=()=>{att.splice(i,1);renderAtts()};c.append(x);box.append(c)})}
+async function addFile(f){try{const u=await readFile(f),tx=u.map(x=>x.t).join("\n").trim();if(!tx)return toast(t("fileempty"));
+ att.push({kind:"file",name:f.name,text:tx});renderAtts()}catch(e){toast(e&&e.message=="pdf"?t("libPdf"):e&&e.message=="zip"?t("libZip"):t("filebad"))}}
+$("#bf").onclick=()=>$("#at_file").click();
+$("#at_file").onchange=async e=>{const fs=[...e.target.files];e.target.value="";for(const f of fs)await addFile(f)};
+$("#at_img").onchange=async e=>{e.target.value="";toast(t("noImg"))};
+$("#cam_in").onchange=async e=>{e.target.value="";toast(t("noImg"))};
+let camStream=null;
+$("#bc").onclick=()=>{$("#cam_in").click()};
+function closeCam(){if(camStream)camStream.getTracks().forEach(x=>x.stop());camStream=null;const v=$("#cv");if(v)v.srcObject=null;$("#cm").hidden=true}
+$("#cc").onclick=closeCam;
+
+/* ---------- chat send (answers locally, keeps the bank in memory) ---------- */
+function updSend(){const s=$("#sd");setIc(s,busy?"stop":"send");const k=busy?"stopB":"send";s.title=t(k);s.setAttribute("aria-label",t(k))}
+async function send(v,opt){opt=opt||{};v=(v||"").trim();if(busy)return;
+ const atts=opt.noatt?[]:att.splice(0);if(!v&&!atts.length)return;renderAtts();
+ const files=atts.filter(a=>a.kind=="file");
+ if(!v)v=t("filq");
+ const ns=opt.keep?[]:qnums(v).filter(n=>bank[n-1]);if(ns.length){cur=ns[0];pctx=""}
+ $("#cq").textContent=cur?(L=="ar"?"س":"Q")+cur:"";
+ const ub=say("u",v);files.forEach(a=>ub.m.append(el("div","mut","📄 "+a.name)));
+ busy=true;chatCtl=new AbortController();updSend();const b=say("a","…");await tick();
+ let reply="",streamed="";const t0=performance.now();
+ const onTok=t=>{streamed+=t;b.set(streamed)};
+ try{
+  if(AI.on()){try{reply=(await aiChat(v,files,ns,chatCtl.signal,onTok))||""}catch(e){reply=""}}
+ }catch(e){reply=""}
+ console.info("[StudyBank] tutor reply "+(performance.now()-t0).toFixed(0)+"ms, "+(reply?"ai":"local"));
+ if(!reply){try{reply=chat(v,files,ns,hasAr(v)?"ar":"en")}catch(e){reply=t("bad")}
+  if(AI.on()){const why=aiReason();if(why)reply+="\n\n— "+why}}
+ else if(streamed&&reply.indexOf(streamed.slice(0,20))<0)reply=streamed;
+ if(!reply)reply=t("bad");
+ b.set(reply);addSpk(b);
+ hist.push({role:"user",content:v},{role:"assistant",content:reply});hist=hist.slice(-12);
+ busy=false;chatCtl=null;updSend();
+ if(talkOn)await talkSpeak(reply)}
+function addSpk(b){const bar=el("div","mb"),s=el("button","ib");setIc(s,"spk");s.title=t("spk");s.setAttribute("aria-label",t("spk"));
+ s.onclick=()=>{if(speaking)stopSpeak();else speak(b.tx.textContent)};bar.append(s);b.m.append(bar)}
+$("#sd").onclick=()=>{if(busy){if(chatCtl)chatCtl.abort();return}const v=$("#ai_in").value;$("#ai_in").value="";send(v)};
+$("#ai_in").onkeydown=e=>{if(e.key=="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();$("#sd").click()}};
+
+/* ---------- practice (built locally from the same lecture part) ---------- */
+function practiceNow(N,corp,about){
+ const q=bank[cur-1];
+ N=Math.max(1,Math.min(60,Math.round(+N||3)));
+ let base=corp;
+ if(!base){
+  const src=(q&&chunks[q.c])||units.map(u=>u.t).join(" ");
+  base=buildCorpus([{l:"chunk",t:src,lines:[src]}])}
+ if(about&&about.trim()){
+  const toks=contentWords(about).map(w=>w.toLowerCase());
+  if(toks.length){const filtered=base.sents.filter(s=>{const low=s.t.toLowerCase();return toks.some(w=>low.includes(w))});
+   if(filtered.length>=3)base={sents:filtered,defs:base.defs.filter(d=>filtered.some(f=>f.t===d.src)),heads:base.heads,terms:base.terms,freq:base.freq}}}
+ let items=generateBank(N*3,0,base).filter(x=>x.t=="mcq");
+ if(q&&!(about&&about.trim()))items=items.filter(x=>x.src!==q.src);
+ if(items.length<N&&units.length){const all=buildCorpus();const more=generateBank(N*3,0,all).filter(x=>x.t=="mcq"&&!items.some(y=>y.src===x.src));items=items.concat(more)}
+ items=items.slice(0,N);
+ if(!items.length){say("a",t("fail"));return 0}
+ let sc=0,dn=0;const box=el("div","m a");
+ items.forEach((p,i)=>{p.t="mcq";const c=el("div","pq"),isA=hasAr(p.q);
+  c.append(el("div",isA?"ar0":"en",(i+1)+". "+p.q));
+  p.opts.forEach((o,j)=>{const b=el("button","o");b.append(el("b",null,"ABCD"[j]+") "),el("span",null,o));
+   b.onclick=()=>{if(c.dataset.d)return;c.dataset.d=1;dn++;const ok=j==p.ans;if(ok)sc++;
+    [...c.querySelectorAll("button.o")].forEach((x,k)=>{if(k==p.ans)x.classList.add("ok");else if(k==j)x.classList.add("bad")});
+    c.append(el("div","mut",ok?t("cor"):t("wr")));
+    const rev=el("button","g",t("explain"));rev.onclick=()=>{rev.remove();c.append(sol(p));scr()};c.append(rev);
+    if(!ok){const w2=el("button","g",t("why"));w2.onclick=()=>{pctx=JSON.stringify({question:p.q,options:p.opts,correct:"ABCD"[p.ans],student_chose:"ABCD"[j],steps:p.steps,src:p.src});
+     send((L=="ar"?"اخترت "+"ABCD"[j]+" في سؤال التدريب "+(i+1)+" ليه غلط؟":"I chose "+"ABCD"[j]+" on practice question "+(i+1)+". Why is that wrong?"),{keep:1,noatt:1})};c.append(w2)}
+    if(dn==items.length)box.append(el("div","f",t("sc",{a:sc,b:dn})));scr()};c.append(b)});
+  box.append(c)});
+ $("#ms").append(box);scr();
+ return items.length}
+/* ---------- voice: listening (browser speech recognition) ---------- */
+let lastN=3;
+const Mic={on:false};let micSink=null,srObj=null;
+function listen(sink){let ended=false;const w={partial:x=>sink.partial(x),final:x=>sink.final(x),end:r=>{if(ended)return;ended=true;if(micSink===w)micSink=null;Mic.on=false;srObj=null;sink.end(r)}};
+ micSink=w;Mic.on=true;
+ if(SRC){let r,err="";try{r=new SRC();r.lang=VL=="ar"?"ar-EG":"en-US";r.interimResults=true;r.continuous=false;srObj=r;
+  r.onresult=e=>{let fin="",int="";for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript;else int+=x[0].transcript}if(fin)w.final(" "+fin.trim());w.partial(int)};
+  r.onerror=e=>{err=e.error||"error"};r.onend=()=>w.end(err=="not-allowed"||err=="service-not-allowed"?"not_granted":(err&&err!="no-speech"&&err!="aborted"?"upstream_error":"stopped"));r.start()}catch(e){w.end("upstream_error")}return}
+ w.end("unavailable")}
+function micStop(){clearTimeout(silT);try{if(srObj)srObj.stop()}catch(e){}}
+function micErr(r){if(r=="not_granted")toast(t("errMic"));else if(r=="lang")toast(t("vfix"));else if(r=="unavailable")toast(t("noVoice"));else if(r=="upstream_error")toast(t("errMic"))}
+$("#mc").onclick=async()=>{
+ if(mr&&mr.state=="recording"){mr.stop();return}
+ if(!canRec())return toast(t("noRec"));
+ if(talkOn||Mic.on)return;
+ try{recStream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){const n=(e&&e.name)||"";return toast(n=="NotFoundError"||n=="DevicesNotFoundError"?t("errNoMic"):t("errMic"))}
+ const mt=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||"";
+ try{mr=new MediaRecorder(recStream,mt?{mimeType:mt}:undefined)}catch(e){recStream.getTracks().forEach(x=>x.stop());return toast(t("noRec"))}
+ recChunks=[];const rec=mr;
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)recChunks.push(e.data)};
+ rec.onstop=()=>{clearInterval(recTi);const dur=(Date.now()-recT0)/1000;recStream.getTracks().forEach(x=>x.stop());$("#rc").hidden=true;$("#mc").classList.remove("rec");
+  const type=rec.mimeType||mt||"audio/webm";if(recChunks.length)addNote(new Blob(recChunks,{type}),dur,type);recChunks=[]};
+ rec.start(500);recT0=Date.now();$("#rc").hidden=false;$("#rt").textContent="00:00";$("#mc").classList.add("rec");
+ recTi=setInterval(()=>{$("#rt").textContent=fmt((Date.now()-recT0)/1000)},500)};
+
+/* ---------- voice: speaking ---------- */
+let speaking=false,ttsStop=false;
+const cleanSpeech=s=>s.replace(/https?:\/\/\S+/g," ").replace(/[*_#`~>|]/g," ").replace(/\^/g," to the power ").replace(/\s+/g," ").trim();
+const VSTORE="sb_voice";
+const FEM=new Set(["zira","heera","hazel","susan","samantha","karen","moira","tessa","fiona","victoria","allison","ava","serena","zoe","aria","jenny","michelle","emma","sara","laura","alice","female","مریم","مريم","هند","هدى","هدي","سلمى","ليلى","ليلا","ياسمين","عائشة","عايشة","نورة","نور","فاطمة","فاطمه","أمينة","امينة","رنا","دينا","منى","سهى","laila","salma","hoda","yasmin","aisha","noura","maryam","fatima","amira","rana","dina","mona","suhair","zeina"]);
+const MASC=new Set(["david","mark","george","daniel","alex","fred","rishi","james","ryan","thomas","male","أحمد","احمد","علي","عمر","طارق","حمزة","يوسف","خالد","محمود","مصطفى","كريم","سامي","ahmed","ali","omar","tarek","hamza","yousef","khaled","mahmoud","mostafa","karim","sami","hassan","ibrahim"]);
+function genderOf(v){const n=(v.name||"").toLowerCase();
+ for(const f of FEM)if(n.indexOf(f)>=0)return "♀";
+ for(const m of MASC)if(n.indexOf(m)>=0)return "♂";
+ return ""}
+function allVoices(){try{return window.speechSynthesis?speechSynthesis.getVoices()||[]:[]}catch(e){return []}}
+function voiceTier(v){const l=(v.lang||"").toLowerCase();
+ if(/^ar[-_]eg/.test(l))return 0; if(/^ar[-_]sa/.test(l))return 1; if(/^ar/.test(l))return 2; return 3}
+function voiceScore(v){const n=(v.name||"").toLowerCase();let s=0;
+ if(/google/.test(n))s+=40; if(/natural|neural|premium|enhanced/.test(n))s+=30; if(v.localService===false)s+=5;return s}
+function arVoices(){return allVoices().filter(v=>/^ar/i.test(v.lang||""))
+ .sort((a,b)=>(voiceTier(a)-voiceTier(b))||(voiceScore(b)-voiceScore(a)))}
+function bestFor(lang){const p=String(lang||"").slice(0,2);
+ if(p=="ar"){const ar=arVoices();if(ar.length)return ar[0]}
+ const c=allVoices().filter(v=>String(v.lang||"").toLowerCase().slice(0,2)==p);
+ if(!c.length)return null;
+ return c.sort((a,b)=>(voiceScore(b)-voiceScore(a))||0)[0]}
+function chosenVoice(){const all=allVoices();if(!all.length)return null;
+ const saved=ls(VSTORE)||"";if(saved){const hit=all.find(v=>v.name===saved);if(hit)return hit}
+ return bestFor("ar")||all.find(v=>String(v.lang||"").toLowerCase().slice(0,2)==(L||"en").slice(0,2))||null}
+let voiceWarned=false;
+function pickVoice(lang){
+ const want=String(lang||"").toLowerCase().slice(0,2);
+ const ch=chosenVoice();
+ if(!ch)return bestFor(lang);
+ const have=String(ch.lang||"").toLowerCase().slice(0,2);
+ if(have==want)return ch;
+ const alt=bestFor(want);
+ if(alt&&!voiceWarned){voiceWarned=true;
+  try{toast((L=="ar"?"الصوت اللي اخترته بيتكلم ":"The voice you picked speaks ")+have.toUpperCase()+(L=="ar"?("، فالنص ده هيتقري بصوت "+alt.name):(", so this text is read with "+alt.name)))}catch(e){}}
+ return alt||ch}
+function updVoiceList(){const sel=$("#voice_sel"),row=$("#voice_row");if(!sel||!row)return;
+ const all=allVoices().slice().sort((a,b)=>{const ta=voiceTier(a),tb=voiceTier(b);if(ta!=tb)return ta-tb;
+  const la=String(a.lang||""),lb=String(b.lang||"");if(la!=lb)return la<lb?-1:1;return (a.name||"")<(b.name||"")?-1:1});
+ row.hidden=all.length<2;if(row.hidden)return;
+ sel.textContent="";
+ all.forEach(v=>{const o=document.createElement("option");o.value=v.name;
+  const g=genderOf(v);o.textContent=v.name+" · "+v.lang+(g?" · "+g+" (guess)":"");
+  o.style.direction="ltr";sel.append(o)});
+ const cur=chosenVoice();if(cur)sel.value=cur.name;
+ if(!sel.dataset.wired){sel.dataset.wired="1";
+  sel.onchange=()=>{ls(VSTORE,sel.value);const v=allVoices().find(x=>x.name===sel.value);
+   if(v){say("a",(L=="ar"?"تمام، هستخدم الصوت ده: ":"Got it, I'll use this voice: ")+v.name+" ("+v.lang+")"+(genderOf(v)?" "+genderOf(v):""),1)}}}}
+if(window.speechSynthesis){try{speechSynthesis.addEventListener("voiceschanged",()=>updVoiceList())}catch(e){}
+ try{speechSynthesis.onvoiceschanged=()=>updVoiceList()}catch(e){}}
+setTimeout(updVoiceList,600);setTimeout(updVoiceList,2500);setTimeout(updVoiceList,5000);
+function chunkText(s){const out=[];let cur="";for(const p of (s.match(/[^.!?؟۔\n،]+[!?؟۔\n،]*/g)||[s])){if((cur+" "+p).length>180&&cur){out.push(cur);cur=p}else cur=cur?cur+" "+p:p}if(cur)out.push(cur);
+ return out.flatMap(x=>{const r=[];for(let i=0;i<x.length;i+=220)r.push(x.slice(i,i+220));return r})}
+function speak(text){return new Promise(res=>{const ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance){res();return}
+ const parts=chunkText(cleanSpeech(text||""));if(!parts.length){res();return}
+ try{ss.cancel()}catch(e){}ttsStop=false;speaking=true;let i=0,done=false,wd=0;
+ const fin=()=>{if(done)return;done=true;clearTimeout(wd);speaking=false;if(talkOn)updTalkUI();res()};
+ const next=()=>{clearTimeout(wd);if(ttsStop||i>=parts.length){fin();return}const p=parts[i++],u=new SpeechSynthesisUtterance(p),lg=hasAr(p)?"ar-EG":"en-US";u.lang=lg;
+  const v=pickVoice(lg);if(v){u.voice=v;u.lang=v.lang||lg}u.rate=1;u.pitch=1;u.volume=1;u.onend=next;u.onerror=next;
+  wd=setTimeout(next,8000+p.length*120);try{ss.speak(u)}catch(e){fin()}};
+ next()})}
+function stopSpeak(){ttsStop=true;speaking=false;try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- voice conversation ---------- */
+let talkOn=false,tstate="idle",heard="",silT=0,emptyN=0;
+function setTk(s){tstate=s;updTalkUI()}
+function updTalkUI(){const b=$("#tkb"),s=$("#tks");if(!b)return;
+ const map={idle:["mic","tapspeak"],listening:["stop","tapdone"],thinking:["stop","thinking"],speaking:["stop","speaking"]},m=map[tstate]||map.idle;
+ setIc(b,m[0]);b.classList.toggle("lis",tstate=="listening");b.title=t(m[1]);b.setAttribute("aria-label",t(m[1]));if(tstate!="listening")s.textContent=t(m[1])}
+async function talkViaRecording(){
+ if(!AI.on())return toast(t("errTalk"));
+ if(!canRec())return toast(t("errNoMic"));
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ catch(e){const n=(e&&e.name)||"";return toast(n=="NotFoundError"?t("errNoMic"):t("errMic"))}
+ talkOn=true;$("#tk").hidden=false;$("#tg").classList.add("on");setTk("listening");$("#tks").textContent=t("listening");
+ const mt=["audio/webm;codecs=opus","audio/webm","audio/mp4","audio/ogg;codecs=opus"].find(x=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(x))||"";
+ let rec;try{rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined)}catch(e){stream.getTracks().forEach(x=>x.stop());talkOff();return toast(t("noRec"))}
+ const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ const done=new Promise(res=>{rec.onstop=()=>res()});
+ rec.start(400);
+ setTimeout(()=>{try{if(rec.state=="recording")rec.stop()}catch(e){}},6000);
+ await done;stream.getTracks().forEach(x=>x.stop());
+ if(!talkOn)return;
+ setTk("thinking");
+ const blob=new Blob(chunks,{type:rec.mimeType||mt||"audio/webm"});
+ const txt=await AI.audio(blob,"Transcribe this recording word for word in its own language. Return only the transcript, no commentary.");
+ if(!txt){talkOff();return say("a",t("noTrans")+(aiReason()?"\n\n— "+aiReason():""))}
+ setTk("idle");$("#tks").textContent=txt;send(txt,{voice:1,noatt:1})}
+function talkToggle(){if(talkOn){talkOff();return}
+ if(!micOK()){if(canRec()&&AI.on())return talkViaRecording();return toast(t("errTalk"))}
+ if(Mic.on)micStop();
+ talkOn=true;emptyN=0;$("#tk").hidden=false;$("#tg").classList.add("on");setTk("idle");talkListen()}
+function talkOff(){talkOn=false;clearTimeout(silT);if(Mic.on)micStop();stopSpeak();if(chatCtl)chatCtl.abort();$("#tk").hidden=true;$("#tg").classList.remove("on")}
+function talkListen(){if(!talkOn||busy)return;heard="";setTk("listening");$("#tks").textContent=t("listening");
+ const arm=()=>{clearTimeout(silT);silT=setTimeout(micStop,1900)};
+ listen({partial:x=>{if(x.trim()){arm();$("#tks").textContent=(heard+" "+x).trim()}},final:x=>{heard+=x;if(x.trim())arm();$("#tks").textContent=heard.trim()||t("listening")},
+  end:r=>{clearTimeout(silT);if(!talkOn)return;const txt=heard.trim();
+   if(txt){emptyN=0;send(txt,{voice:1,noatt:1});return}
+   setTk("idle");if(r=="not_granted"||r=="unavailable"||r=="upstream_error"){micErr(r);return}
+   if(SRC&&emptyN<2&&r!="viewer_stopped"){emptyN++;setTimeout(()=>{if(talkOn&&tstate=="idle")talkListen()},350)}}})}
+async function talkSpeak(text){if(!talkOn)return;setTk("speaking");await speak(text);if(!talkOn)return;setTk("idle");if(SRC)setTimeout(()=>{if(talkOn&&tstate=="idle"&&!busy)talkListen()},350)}
+$("#tg").onclick=talkToggle;$("#tke").onclick=talkOff;
+$("#tkb").onclick=()=>{if(tstate=="idle")talkListen();else if(tstate=="listening")micStop();else if(tstate=="thinking"){if(chatCtl)chatCtl.abort()}else if(tstate=="speaking"){stopSpeak();setTk("idle")}};
+
+/* ---------- voice recording ---------- */
+let mr=null,recChunks=[],recT0=0,recTi=0,recStream=null;
+const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(Math.floor(s%60)).padStart(2,"0");
+$("#rs").onclick=()=>{if(mr&&mr.state=="recording")mr.stop()};
+function addNote(blob,dur,type){const b=say("u",t("recnote")+" · "+fmt(dur)),url=URL.createObjectURL(blob),a=el("audio");a.controls=true;a.src=url;b.m.append(a);
+ const ext=/mp4|aac/.test(type)?"m4a":"webm",bar=el("div","mb"),s=el("button","ib");setIc(s,"save");s.title=t("save");s.setAttribute("aria-label",t("save"));
+ s.onclick=()=>{if(!saveFile("recording-"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+"."+ext,blob))toast(t("saveFail"))};bar.append(s);b.m.append(bar);
+ b.m.append(el("div","mut",t("recinfo")));scr()}
+
+/* ---------- last-resort net: never die silently ---------- */
+window.addEventListener("error",()=>{try{setP(0,t("bad"))}catch(e){}});
+window.addEventListener("unhandledrejection",()=>{try{setP(0,t("bad"))}catch(e){}});
+
+/* ---------- start ---------- */
+bank=bank.map(q=>q&&typeof q=="object"?(q.t=="mcq"?{...q,opts:Array.isArray(q.opts)?q.opts:[]}:q):null).filter(q=>q&&q.q&&(q.t!="mcq"||(Array.isArray(q.opts)&&q.opts.length==4)));
+updVoice();updAI();updSend();updKeyUI();applyLang();updTot();
+const bootEl=document.getElementById("boot");if(bootEl)bootEl.remove();
+
+</script>
+</body></html>
